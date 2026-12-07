@@ -1,0 +1,12 @@
+services:
+  tennis-abstract-scraper:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      # Optional: Tennis Abstract answers your own connection, so leave this unset.
+      # A rotating proxy (a new IP per connection) skips the 4-second wait between
+      # player, tournament and season pages.
+      # - TENNIS_ABSTRACT_PROXY=http://user:pass@host:port

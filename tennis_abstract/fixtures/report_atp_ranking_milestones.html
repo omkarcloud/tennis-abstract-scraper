@@ -1,0 +1,300 @@
+<html><head>
+<title>Tennis Abstract: ATP Ranking Milestones</title>
+<link rel="stylesheet" href="https://www.tennisabstract.com/blue/style.css" type="text/css">
+<script type="text/javascript" src="https://www.tennisabstract.com/jquery-1.7.1-min.js"></script>
+
+<script type="text/javascript" src="https://www.tennisabstract.com/jquery.tablesorter.js"></script>
+<script type="text/javascript" src="https://www.tennisabstract.com/navbar.js"></script>
+<script language="JavaScript">
+$(document).ready(function() {
+
+    if (typeof navbar !== 'undefined') {
+        $("#navbar").html(navbar);
+        }
+        
+    $("#reportable").attr('class', 'tablesorter');
+    $("#reportable").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#reportable").tablesorter( 
+                                {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny10").attr('class', 'tablesorter');
+    $("#ny10").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny10").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm10").attr('class', 'tablesorter');
+    $("#rm10").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm10").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny20").attr('class', 'tablesorter');
+    $("#ny20").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny20").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm20").attr('class', 'tablesorter');
+    $("#rm20").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm20").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny50").attr('class', 'tablesorter');
+    $("#ny50").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny50").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm50").attr('class', 'tablesorter');
+    $("#rm50").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm50").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny100").attr('class', 'tablesorter');
+    $("#ny100").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny100").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm100").attr('class', 'tablesorter');
+    $("#rm100").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm100").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny200").attr('class', 'tablesorter');
+    $("#ny200").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny200").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm200").attr('class', 'tablesorter');
+    $("#rm200").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm200").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#ny300").attr('class', 'tablesorter');
+    $("#ny300").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#ny300").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                });
+    $("#rm300").attr('class', 'tablesorter');
+    $("#rm300").attr('border', 0).attr('cellspacing', 0).attr('cellpadding', 4);
+    $("#rm300").tablesorter( {headers: {0: {sorter:false},1: {sorter:false},2: {sorter:false},3: {sorter:false},4: {sorter:false},5: {sorter:false}},
+                                }
+                               );
+
+    });
+</script>
+</head>
+<body>
+
+<div id="header">
+
+<div id="navbar">
+</div>
+
+<table width="600px"><tr><td><p><b><span id="top">ATP Ranking Milestones.</span></b> This report
+lists the players who are closest to achieving a variety
+of ranking milestones, as well as those who have most recently cleared those thresholds. It
+also recognizes players who reached a new career-best ranking this week.
+
+<p>All tables on this page:
+<br/><b>Top 10:</b> <a href="#ny-10-h">Next Up</a> | <a href="#rm-10-h">Recent Breakthroughs</a> | <b>Top 100:</b> <a href="#ny-100-h">Next Up</a> | <a href="#rm-100-h">Recent Breakthroughs</a>
+<br/><b>Top 20:</b> <a href="#ny-20-h">Next Up</a> | <a href="#rm-20-h">Recent Breakthroughs</a> | <b>Top 200:</b> <a href="#ny-200-h">Next Up</a> | <a href="#rm-200-h">Recent Breakthroughs</a>
+<br/><b>Top 50:</b> <a href="#ny-50-h">Next Up</a> | <a href="#rm-50-h">Recent Breakthroughs</a> | <b>Top 300:</b> <a href="#ny-300-h">Next Up</a> | <a href="#rm-300-h">Recent Breakthroughs</a>
+
+<br/><i>Plus:</i> <a href="#career-best-h">New Career Bests</a> | ...and <a href="https://tennisabstract.com/reports/wta_ranking_milestones.html">WTA Ranking Milestones</a>
+
+<p><i>Updated weekly(ish).  Last update: 2026-11-30</i><p>
+</td></tr></table><br/>&nbsp;<table width="600px"><tr><td><p><h2 id="ny-10-h">Top 10: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny10" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>14</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208103/Jiri-Lehecka">Jiri&nbsp;Lehecka</a> [CZE]</td><td align="right">25.0</td><td align="right">12 (2026-05-25)</td></tr>
+<tr><td>15</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210150/Jakub-Mensik">Jakub&nbsp;Mensik</a> [CZE]</td><td align="right">21.2</td><td align="right">12 (2026-03-02)</td></tr>
+<tr><td>16</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200221/Alejandro-Davidovich-Fokina">Alejandro&nbsp;Davidovich&nbsp;Fokina</a> [ESP]</td><td align="right">27.4</td><td align="right">13 (2026-10-19)</td></tr>
+<tr><td>19</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=206909/Brandon-Nakashima">Brandon&nbsp;Nakashima</a> [USA]</td><td align="right">25.3</td><td align="right">16 (2026-09-14)</td></tr>
+<tr><td>20</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202103/Francisco-Cerundolo">Francisco&nbsp;Cerundolo</a> [ARG]</td><td align="right">28.2</td><td align="right">18 (2025-05-05)</td></tr>
+</tbody></table>
+<p><h2 id="rm-10-h">Top 10: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm10" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-11-02</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212588/Rafael-Jodar">Rafael&nbsp;Jodar</a> [ESP]</td><td align="right">20.1</td><td align="right">10</td><td align="right">10 (2026-11-02)</td></tr>
+<tr><td>2026-09-28</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209950/Arthur-Fils">Arthur&nbsp;Fils</a> [FRA]</td><td align="right">22.2</td><td align="right">6</td><td align="right">6 (2026-11-23)</td></tr>
+<tr><td>2026-06-08</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207925/Flavio-Cobolli">Flavio&nbsp;Cobolli</a> [ITA]</td><td align="right">24.0</td><td align="right">7</td><td align="right">6 (2026-08-24)</td></tr>
+<tr><td>2026-01-12</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=122330/Alexander-Bublik">Alexander&nbsp;Bublik</a> [KAZ]</td><td align="right">28.5</td><td align="right">25</td><td align="right">10 (2026-01-12)</td></tr>
+<tr><td>2025-06-16</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210097/Ben-Shelton">Ben&nbsp;Shelton</a> [USA]</td><td align="right">22.6</td><td align="right">4</td><td align="right">4 (2026-09-14)</td></tr>
+</tbody></table>
+<p><h2 id="ny-20-h">Top 20: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny20" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>28</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210696/Alexander-Blockx">Alexander&nbsp;Blockx</a> [BEL]</td><td align="right">21.6</td><td align="right">27 (2026-09-14)</td></tr>
+<tr><td>29</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=144869/Tomas-Martin-Etcheverry">Tomas&nbsp;Martin&nbsp;Etcheverry</a> [ARG]</td><td align="right">27.3</td><td align="right">25 (2026-05-18)</td></tr>
+<tr><td>32</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209860/Ignacio-Buse">Ignacio&nbsp;Buse</a> [PER]</td><td align="right">22.6</td><td align="right">30 (2026-08-31)</td></tr>
+<tr><td>33</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209414/Luca-Van-Assche">Luca&nbsp;Van&nbsp;Assche</a> [FRA]</td><td align="right">22.5</td><td align="right">33 (2026-11-30)</td></tr>
+<tr><td>34</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209259/Arthur-Fery">Arthur&nbsp;Fery</a> [GBR]</td><td align="right">24.3</td><td align="right">32 (2026-11-02)</td></tr>
+</tbody></table>
+<p><h2 id="rm-20-h">Top 20: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm20" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-08-24</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=206909/Brandon-Nakashima">Brandon&nbsp;Nakashima</a> [USA]</td><td align="right">25.0</td><td align="right">19</td><td align="right">16 (2026-09-14)</td></tr>
+<tr><td>2026-08-03</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212588/Rafael-Jodar">Rafael&nbsp;Jodar</a> [ESP]</td><td align="right">19.8</td><td align="right">10</td><td align="right">10 (2026-11-02)</td></tr>
+<tr><td>2026-05-18</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210530/Learner-Tien">Learner&nbsp;Tien</a> [USA]</td><td align="right">20.4</td><td align="right">22</td><td align="right">12 (2026-08-10)</td></tr>
+<tr><td>2026-04-13</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200473/Valentin-Vacherot">Valentin&nbsp;Vacherot</a> [MON]</td><td align="right">27.4</td><td align="right">26</td><td align="right">14 (2026-10-05)</td></tr>
+<tr><td>2026-03-16</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209260/Luciano-Darderi">Luciano&nbsp;Darderi</a> [ITA]</td><td align="right">24.0</td><td align="right">21</td><td align="right">16 (2026-05-18)</td></tr>
+</tbody></table>
+<p><h2 id="ny-50-h">Top 50: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny50" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>56</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210262/Jaime-Faria">Jaime&nbsp;Faria</a> [POR]</td><td align="right">23.3</td><td align="right">56 (2026-10-19)</td></tr>
+<tr><td>60</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209226/Adolfo-Daniel-Vallejo">Adolfo&nbsp;Daniel&nbsp;Vallejo</a> [PAR]</td><td align="right">22.5</td><td align="right">52 (2026-10-05)</td></tr>
+<tr><td>61</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208233/Mattia-Bellucci">Mattia&nbsp;Bellucci</a> [ITA]</td><td align="right">25.4</td><td align="right">61 (2026-11-30)</td></tr>
+<tr><td>64</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208014/Rinky-Hijikata">Rinky&nbsp;Hijikata</a> [AUS]</td><td align="right">25.7</td><td align="right">58 (2026-11-23)</td></tr>
+<tr><td>68</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200240/Vit-Kopriva">Vit&nbsp;Kopriva</a> [CZE]</td><td align="right">29.4</td><td align="right">55 (2026-05-04)</td></tr>
+</tbody></table>
+<p><h2 id="rm-50-h">Top 50: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm50" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-10-19</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210338/Arthur-Gea">Arthur&nbsp;Gea</a> [FRA]</td><td align="right">21.7</td><td align="right">48</td><td align="right">44 (2026-10-19)</td></tr>
+<tr><td>2026-08-10</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202058/Thiago-Agustin-Tirante">Thiago&nbsp;Agustin&nbsp;Tirante</a> [ARG]</td><td align="right">25.3</td><td align="right">47</td><td align="right">42 (2026-08-24)</td></tr>
+<tr><td>2026-08-10</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210017/Daniel-Merida-Aguilar">Daniel&nbsp;Merida&nbsp;Aguilar</a> [ESP]</td><td align="right">21.8</td><td align="right">43</td><td align="right">39 (2026-08-24)</td></tr>
+<tr><td>2026-07-27</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209414/Luca-Van-Assche">Luca&nbsp;Van&nbsp;Assche</a> [FRA]</td><td align="right">22.2</td><td align="right">33</td><td align="right">33 (2026-11-30)</td></tr>
+<tr><td>2026-07-13</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209259/Arthur-Fery">Arthur&nbsp;Fery</a> [GBR]</td><td align="right">24.0</td><td align="right">34</td><td align="right">32 (2026-11-02)</td></tr>
+</tbody></table>
+<p><h2 id="ny-100-h">Top 100: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny100" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>114</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=206889/Clement-Chidekh">Clement&nbsp;Chidekh</a> [FRA]</td><td align="right">25.4</td><td align="right">114 (2026-11-30)</td></tr>
+<tr><td>117</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208013/Dane-Sweeny">Dane&nbsp;Sweeny</a> [AUS]</td><td align="right">25.7</td><td align="right">109 (2026-09-14)</td></tr>
+<tr><td>129</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200711/Nicolas-Mejia">Nicolas&nbsp;Mejia</a> [COL]</td><td align="right">26.8</td><td align="right">114 (2026-11-09)</td></tr>
+<tr><td>132</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208024/Max-Alcala-Gurri">Max&nbsp;Alcala&nbsp;Gurri</a> [ESP]</td><td align="right">24.2</td><td align="right">130 (2026-11-02)</td></tr>
+<tr><td>133</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207663/Nikolas-Sanchez-Izquierdo">Nikolas&nbsp;Sanchez&nbsp;Izquierdo</a> [ESP]</td><td align="right">27.7</td><td align="right">132 (2026-11-16)</td></tr>
+<tr><td>134</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208852/Stefanos-Sakellaridis">Stefanos&nbsp;Sakellaridis</a> [GRE]</td><td align="right">22.2</td><td align="right">129 (2026-11-02)</td></tr>
+<tr><td>135</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213608/Moise-Kouame">Moise&nbsp;Kouame</a> [FRA]</td><td align="right">17.7</td><td align="right">132 (2026-11-02)</td></tr>
+<tr><td>136</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208361/Gustavo-Heide">Gustavo&nbsp;Heide</a> [BRA]</td><td align="right">24.7</td><td align="right">112 (2026-11-02)</td></tr>
+<tr><td>139</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210536/Rei-Sakamoto">Rei&nbsp;Sakamoto</a> [JPN]</td><td align="right">20.4</td><td align="right">122 (2026-11-09)</td></tr>
+<tr><td>142</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210748/Federico-Cina">Federico&nbsp;Cina</a> [ITA]</td><td align="right">19.6</td><td align="right">135 (2026-10-19)</td></tr>
+</tbody></table>
+<p><h2 id="rm-100-h">Top 100: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm100" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-11-09</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200436/Zsombor-Piros">Zsombor&nbsp;Piros</a> [HUN]</td><td align="right">27.0</td><td align="right">98</td><td align="right">96 (2026-11-16)</td></tr>
+<tr><td>2026-10-26</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210012/Henrique-Rocha">Henrique&nbsp;Rocha</a> [POR]</td><td align="right">22.5</td><td align="right">116</td><td align="right">99 (2026-11-02)</td></tr>
+<tr><td>2026-09-28</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208021/Kyrian-Jacquet">Kyrian&nbsp;Jacquet</a> [FRA]</td><td align="right">25.3</td><td align="right">86</td><td align="right">76 (2026-10-05)</td></tr>
+<tr><td>2026-09-14</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210116/Michael-Zheng">Michael&nbsp;Zheng</a> [USA]</td><td align="right">22.6</td><td align="right">100</td><td align="right">88 (2026-09-14)</td></tr>
+<tr><td>2026-09-14</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208169/Titouan-Droguet">Titouan&nbsp;Droguet</a> [FRA]</td><td align="right">25.2</td><td align="right">80</td><td align="right">69 (2026-10-19)</td></tr>
+<tr><td>2026-09-14</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210389/Toby-Samuel">Toby&nbsp;Samuel</a> [GBR]</td><td align="right">24.0</td><td align="right">89</td><td align="right">82 (2026-11-23)</td></tr>
+<tr><td>2026-08-03</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210338/Arthur-Gea">Arthur&nbsp;Gea</a> [FRA]</td><td align="right">21.5</td><td align="right">48</td><td align="right">44 (2026-10-19)</td></tr>
+<tr><td>2026-08-03</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209409/Coleman-Wong">Coleman&nbsp;Wong</a> [HKG]</td><td align="right">22.1</td><td align="right">85</td><td align="right">84 (2026-11-09)</td></tr>
+<tr><td>2026-07-13</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209259/Arthur-Fery">Arthur&nbsp;Fery</a> [GBR]</td><td align="right">24.0</td><td align="right">34</td><td align="right">32 (2026-11-02)</td></tr>
+<tr><td>2026-06-29</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=123828/Jan-Choinski">Jan&nbsp;Choinski</a> [GBR]</td><td align="right">30.0</td><td align="right">115</td><td align="right">74 (2026-09-14)</td></tr>
+</tbody></table>
+<p><h2 id="ny-200-h">Top 200: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny200" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>202</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208364/Franco-Roncadelli">Franco&nbsp;Roncadelli</a> [URU]</td><td align="right">26.8</td><td align="right">202 (2026-11-30)</td></tr>
+<tr><td>205</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211711/Braden-Shick">Braden&nbsp;Shick</a> [USA]</td><td align="right">23.1</td><td align="right">202 (2026-09-21)</td></tr>
+<tr><td>208</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202359/Marvin-Moeller">Marvin&nbsp;Moeller</a> [GER]</td><td align="right">27.8</td><td align="right">206 (2026-11-16)</td></tr>
+<tr><td>211</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210472/Oliver-Tarvet">Oliver&nbsp;Tarvet</a> [GBR]</td><td align="right">23.0</td><td align="right">209 (2026-11-23)</td></tr>
+<tr><td>214</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200748/Andres-Andrade">Andres&nbsp;Andrade</a> [ECU]</td><td align="right">27.9</td><td align="right">203 (2026-09-14)</td></tr>
+<tr><td>216</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202354/Matthew-Dellavedova">Matthew&nbsp;Dellavedova</a> [AUS]</td><td align="right">26.5</td><td align="right">216 (2026-11-30)</td></tr>
+<tr><td>221</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208854/Aidan-Mayo">Aidan&nbsp;Mayo</a> [USA]</td><td align="right">23.5</td><td align="right">221 (2026-11-30)</td></tr>
+<tr><td>225</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=129911/Marat-Sharipov">Marat&nbsp;Sharipov</a> [RUS]</td><td align="right">24.1</td><td align="right">223 (2026-10-26)</td></tr>
+<tr><td>227</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211617/Maxim-Mrva">Maxim&nbsp;Mrva</a> [CZE]</td><td align="right">19.3</td><td align="right">209 (2026-09-14)</td></tr>
+<tr><td>228</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208069/Max-Houkes">Max&nbsp;Houkes</a> [NED]</td><td align="right">26.4</td><td align="right">205 (2026-10-19)</td></tr>
+</tbody></table>
+<p><h2 id="rm-200-h">Top 200: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm200" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-11-30</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211902/Henry-Searle">Henry&nbsp;Searle</a> [GBR]</td><td align="right">20.6</td><td align="right">200</td><td align="right">200 (2026-11-30)</td></tr>
+<tr><td>2026-11-30</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210412/Juan-Manuel-La-Serna">Juan&nbsp;Manuel&nbsp;La&nbsp;Serna</a> [ARG]</td><td align="right">22.8</td><td align="right">191</td><td align="right">191 (2026-11-30)</td></tr>
+<tr><td>2026-11-16</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210005/Kilian-Feldbausch">Kilian&nbsp;Feldbausch</a> [SUI]</td><td align="right">21.1</td><td align="right">196</td><td align="right">195 (2026-11-16)</td></tr>
+<tr><td>2026-11-02</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210157/Dylan-Dietrich">Dylan&nbsp;Dietrich</a> [SUI]</td><td align="right">22.1</td><td align="right">153</td><td align="right">153 (2026-11-30)</td></tr>
+<tr><td>2026-10-19</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209983/Mika-Brunold">Mika&nbsp;Brunold</a> [SUI]</td><td align="right">22.0</td><td align="right">177</td><td align="right">177 (2026-11-23)</td></tr>
+<tr><td>2026-10-05</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207815/Guido-Ivan-Justo">Guido&nbsp;Ivan&nbsp;Justo</a> [ARG]</td><td align="right">28.7</td><td align="right">175</td><td align="right">175 (2026-11-30)</td></tr>
+<tr><td>2026-10-05</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208540/Inaki-Montes-De-La-Torre">Inaki&nbsp;Montes&nbsp;De&nbsp;La&nbsp;Torre</a> [ESP]</td><td align="right">24.0</td><td align="right">179</td><td align="right">175 (2026-10-05)</td></tr>
+<tr><td>2026-09-21</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207663/Nikolas-Sanchez-Izquierdo">Nikolas&nbsp;Sanchez&nbsp;Izquierdo</a> [ESP]</td><td align="right">27.5</td><td align="right">133</td><td align="right">132 (2026-11-16)</td></tr>
+<tr><td>2026-09-21</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210464/Darwin-Blanch">Darwin&nbsp;Blanch</a> [USA]</td><td align="right">18.9</td><td align="right">150</td><td align="right">139 (2026-11-02)</td></tr>
+<tr><td>2026-09-14</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213149/Felix-Balshaw">Felix&nbsp;Balshaw</a> [FRA]</td><td align="right">20.2</td><td align="right">174</td><td align="right">173 (2026-11-16)</td></tr>
+</tbody></table>
+<p><h2 id="ny-300-h">Top 300: Next Up&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="ny300" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>307</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212241/Carlo-Alberto-Caniato-">Carlo&nbsp;Alberto&nbsp;Caniato&nbsp;</a> [ITA]</td><td align="right">21.0</td><td align="right">302 (2026-10-26)</td></tr>
+<tr><td>308</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211639/Alejo-Sanchez-Quilez">Alejo&nbsp;Sanchez&nbsp;Quilez</a> [ESP]</td><td align="right">21.4</td><td align="right">308 (2026-11-30)</td></tr>
+<tr><td>317</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209506/Francesco-Forti">Francesco&nbsp;Forti</a> [ITA]</td><td align="right">27.3</td><td align="right">303 (2023-12-04)</td></tr>
+<tr><td>326</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207760/Anton-Matusevich">Anton&nbsp;Matusevich</a> [GBR]</td><td align="right">25.5</td><td align="right">307 (2026-10-19)</td></tr>
+<tr><td>328</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213178/Cruz-Hewitt">Cruz&nbsp;Hewitt</a> [AUS]</td><td align="right">17.9</td><td align="right">314 (2026-10-26)</td></tr>
+<tr><td>329</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210129/Samuele-Pieri">Samuele&nbsp;Pieri</a> [ITA]</td><td align="right">24.7</td><td align="right">306 (2026-11-16)</td></tr>
+<tr><td>332</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212785/Carlos-Maria-Zarate">Carlos&nbsp;Maria&nbsp;Zarate</a> [ARG]</td><td align="right"></td><td align="right">331 (2026-11-23)</td></tr>
+<tr><td>334</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213760/Pavel-Lagutin">Pavel&nbsp;Lagutin</a> [RUS]</td><td align="right">21.7</td><td align="right">334 (2026-11-30)</td></tr>
+<tr><td>337</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210054/Matthew-William-Donald">Matthew&nbsp;William&nbsp;Donald</a> [CZE]</td><td align="right">22.0</td><td align="right">337 (2026-11-30)</td></tr>
+<tr><td>339</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=132052/Christian-Langmo">Christian&nbsp;Langmo</a> [USA]</td><td align="right">30.4</td><td align="right">318 (2025-04-07)</td></tr>
+</tbody></table>
+<p><h2 id="rm-300-h">Top 300: Recent Breakthroughs&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<table id="rm300" class="tablesorter">
+<thead><tr><th align="left">Milestone Date</th><th align="left">Player</th><th align="right">Age at Milestone</th><th align="right">Current Rank</th><th align="right">Peak Rank (Date)</th></tr>
+</thead><tbody>
+<tr><td>2026-11-30</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=201987/Masamichi-Imamura">Masamichi&nbsp;Imamura</a> [JPN]</td><td align="right">28.0</td><td align="right">290</td><td align="right">290 (2026-11-30)</td></tr>
+<tr><td>2026-11-30</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209355/Timo-Legout">Timo&nbsp;Legout</a> [FRA]</td><td align="right">24.7</td><td align="right">294</td><td align="right">294 (2026-11-30)</td></tr>
+<tr><td>2026-11-30</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211566/Patrick-Schoen">Patrick&nbsp;Schoen</a> [SUI]</td><td align="right">21.5</td><td align="right">296</td><td align="right">296 (2026-11-30)</td></tr>
+<tr><td>2026-11-23</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210478/Sebastian-Gorzny">Sebastian&nbsp;Gorzny</a> [USA]</td><td align="right">22.8</td><td align="right">260</td><td align="right">260 (2026-11-30)</td></tr>
+<tr><td>2026-11-16</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212251/Daniel-Milavsky">Daniel&nbsp;Milavsky</a> [USA]</td><td align="right">25.1</td><td align="right">285</td><td align="right">283 (2026-11-23)</td></tr>
+<tr><td>2026-11-02</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212219/Mees-Rottgering">Mees&nbsp;Rottgering</a> [NED]</td><td align="right">19.3</td><td align="right">299</td><td align="right">294 (2026-11-09)</td></tr>
+<tr><td>2026-11-02</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212051/Joaquin--Aguilar-Cardozo-">Joaquin&nbsp;&nbsp;Aguilar&nbsp;Cardozo&nbsp;</a> [URU]</td><td align="right">21.5</td><td align="right">291</td><td align="right">288 (2026-11-02)</td></tr>
+<tr><td>2026-10-26</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209254/Valerio-Aboian">Valerio&nbsp;Aboian</a> [ARG]</td><td align="right">24.3</td><td align="right">271</td><td align="right">258 (2026-11-02)</td></tr>
+<tr><td>2026-10-26</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212225/Thomas-Faurel">Thomas&nbsp;Faurel</a> [FRA]</td><td align="right">20.7</td><td align="right">273</td><td align="right">273 (2026-11-30)</td></tr>
+<tr><td>2026-10-19</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210472/Oliver-Tarvet">Oliver&nbsp;Tarvet</a> [GBR]</td><td align="right">22.9</td><td align="right">211</td><td align="right">209 (2026-11-23)</td></tr>
+</tbody></table>
+<p><h2 id="career-best-h">New Career Best Rankings&nbsp;&nbsp;&nbsp;<span style="font-size:16px"><a href="#top">Top</a></span></h1>
+<i>The top 50 players who achieved a new peak rank this week.</i><table id="reportable" class="tablesorter">
+<thead><tr><th align="left">Current Rank</th><th align="left">Player</th><th align="right">Age</th></tr>
+</thead><tbody>
+<tr><td>33</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209414/Luca-Van-Assche">Luca&nbsp;Van&nbsp;Assche</a> [FRA]</td><td align="right">22.5</td></tr>
+<tr><td>61</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208233/Mattia-Bellucci">Mattia&nbsp;Bellucci</a> [ITA]</td><td align="right">25.4</td></tr>
+<tr><td>114</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=206889/Clement-Chidekh">Clement&nbsp;Chidekh</a> [FRA]</td><td align="right">25.4</td></tr>
+<tr><td>153</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210157/Dylan-Dietrich">Dylan&nbsp;Dietrich</a> [SUI]</td><td align="right">22.1</td></tr>
+<tr><td>172</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209849/Sascha-Gueymard-Wayenburg">Sascha&nbsp;Gueymard&nbsp;Wayenburg</a> [FRA]</td><td align="right">23.3</td></tr>
+<tr><td>175</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207815/Guido-Ivan-Justo">Guido&nbsp;Ivan&nbsp;Justo</a> [ARG]</td><td align="right">28.9</td></tr>
+<tr><td>181</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212309/Diego-Dedura-Palomero">Diego&nbsp;Dedura&nbsp;Palomero</a> [GER]</td><td align="right">18.7</td></tr>
+<tr><td>184</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=207799/Matheus-Pucinelli-De-Almeida">Matheus&nbsp;Pucinelli&nbsp;De&nbsp;Almeida</a> [BRA]</td><td align="right">25.6</td></tr>
+<tr><td>191</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210412/Juan-Manuel-La-Serna">Juan&nbsp;Manuel&nbsp;La&nbsp;Serna</a> [ARG]</td><td align="right">22.8</td></tr>
+<tr><td>200</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211902/Henry-Searle">Henry&nbsp;Searle</a> [GBR]</td><td align="right">20.6</td></tr>
+<tr><td>202</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208364/Franco-Roncadelli">Franco&nbsp;Roncadelli</a> [URU]</td><td align="right">26.8</td></tr>
+<tr><td>216</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202354/Matthew-Dellavedova">Matthew&nbsp;Dellavedova</a> [AUS]</td><td align="right">26.5</td></tr>
+<tr><td>221</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208854/Aidan-Mayo">Aidan&nbsp;Mayo</a> [USA]</td><td align="right">23.5</td></tr>
+<tr><td>233</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210221/Jay-Dylan-Hara-Friend">Jay&nbsp;Dylan&nbsp;Hara&nbsp;Friend</a> [JPN]</td><td align="right">22.9</td></tr>
+<tr><td>260</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210478/Sebastian-Gorzny">Sebastian&nbsp;Gorzny</a> [USA]</td><td align="right">22.8</td></tr>
+<tr><td>273</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212225/Thomas-Faurel">Thomas&nbsp;Faurel</a> [FRA]</td><td align="right">20.8</td></tr>
+<tr><td>290</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=201987/Masamichi-Imamura">Masamichi&nbsp;Imamura</a> [JPN]</td><td align="right">28.0</td></tr>
+<tr><td>294</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209355/Timo-Legout">Timo&nbsp;Legout</a> [FRA]</td><td align="right">24.7</td></tr>
+<tr><td>296</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211566/Patrick-Schoen">Patrick&nbsp;Schoen</a> [SUI]</td><td align="right">21.5</td></tr>
+<tr><td>308</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211639/Alejo-Sanchez-Quilez">Alejo&nbsp;Sanchez&nbsp;Quilez</a> [ESP]</td><td align="right">21.4</td></tr>
+<tr><td>334</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213760/Pavel-Lagutin">Pavel&nbsp;Lagutin</a> [RUS]</td><td align="right">21.7</td></tr>
+<tr><td>337</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210054/Matthew-William-Donald">Matthew&nbsp;William&nbsp;Donald</a> [CZE]</td><td align="right">22.0</td></tr>
+<tr><td>341</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208937/Kasidit-Samrej">Kasidit&nbsp;Samrej</a> [THA]</td><td align="right">25.8</td></tr>
+<tr><td>352</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210285/Sebastian-Sorger">Sebastian&nbsp;Sorger</a> [AUT]</td><td align="right">20.9</td></tr>
+<tr><td>359</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210545/Luis-Carlos-Alvarez">Luis&nbsp;Carlos&nbsp;Alvarez</a> [MEX]</td><td align="right">22.2</td></tr>
+<tr><td>379</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200014/Digvijaypratap-Singh">Digvijaypratap&nbsp;Singh</a> [IND]</td><td align="right">26.4</td></tr>
+<tr><td>390</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=210513/Tuncay-Duran">Tuncay&nbsp;Duran</a> [TUR]</td><td align="right">22.4</td></tr>
+<tr><td>407</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208431/Semen-Pankin">Semen&nbsp;Pankin</a> [RUS]</td><td align="right">27.2</td></tr>
+<tr><td>426</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208285/Fausto-Tabacco">Fausto&nbsp;Tabacco</a> [ITA]</td><td align="right">24.5</td></tr>
+<tr><td>428</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209937/Giorgio-Tabacco">Giorgio&nbsp;Tabacco</a> [ITA]</td><td align="right">23.3</td></tr>
+<tr><td>431</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209246/Alan-Magadan">Alan&nbsp;Magadan</a> [MEX]</td><td align="right">25.5</td></tr>
+<tr><td>450</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209394/Anton-Shepp">Anton&nbsp;Shepp</a> [NZL]</td><td align="right">24.0</td></tr>
+<tr><td>474</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=200297/Aziz-Ouakaa">Aziz&nbsp;Ouakaa</a> [TUN]</td><td align="right">27.3</td></tr>
+<tr><td>487</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=211897/Naoya-Honda">Naoya&nbsp;Honda</a> [JPN]</td><td align="right">20.7</td></tr>
+<tr><td>496</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213036/Luis-Guto-Miguel">Luis&nbsp;Guto&nbsp;Miguel</a> [BRA]</td><td align="right">17.7</td></tr>
+<tr><td>521</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212839/Oliver-Bonding">Oliver&nbsp;Bonding</a> [GBR]</td><td align="right">19.4</td></tr>
+<tr><td>525</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212455/Lucas-Andrade-Da-Silva">Lucas&nbsp;Andrade&nbsp;Da&nbsp;Silva</a> [BRA]</td><td align="right">21.8</td></tr>
+<tr><td>553</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208532/Thiago-Cigarran">Thiago&nbsp;Cigarran</a> [ARG]</td><td align="right">26.6</td></tr>
+<tr><td>572</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=209956/Dev-Javia">Dev&nbsp;Javia</a> [IND]</td><td align="right">24.7</td></tr>
+<tr><td>586</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213996/Anton-Arzhankin">Anton&nbsp;Arzhankin</a> [RUS]</td><td align="right"></td></tr>
+<tr><td>620</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212071/Kasra-Rahmani">Kasra&nbsp;Rahmani</a> [IRI]</td><td align="right">20.2</td></tr>
+<tr><td>635</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213048/Alan-Wazny">Alan&nbsp;Wazny</a> [POL]</td><td align="right"></td></tr>
+<tr><td>636</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202345/Arvid-Nordquist">Arvid&nbsp;Nordquist</a> [SWE]</td><td align="right">28.4</td></tr>
+<tr><td>640</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213062/Nikolai-Barsukov">Nikolai&nbsp;Barsukov</a> [GER]</td><td align="right"></td></tr>
+<tr><td>641</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208844/Keshav-Chopra">Keshav&nbsp;Chopra</a> [USA]</td><td align="right">25.1</td></tr>
+<tr><td>647</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=202125/Benjamin-Pietri">Benjamin&nbsp;Pietri</a> [FRA]</td><td align="right">30.3</td></tr>
+<tr><td>649</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213059/Carles-Cordoba">Carles&nbsp;Cordoba</a> [ESP]</td><td align="right"></td></tr>
+<tr><td>652</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=208382/Herman-Hoeyeraal">Herman&nbsp;Hoeyeraal</a> [NOR]</td><td align="right">25.1</td></tr>
+<tr><td>658</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=212280/Giulio-Perego-">Giulio&nbsp;Perego&nbsp;</a> [ITA]</td><td align="right">23.6</td></tr>
+<tr><td>663</td><td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=213356/Michele-Mecarelli">Michele&nbsp;Mecarelli</a> [ITA]</td><td align="right">19.5</td></tr>
+</tbody></table>
+</td></tr></table><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a652454f6d15ff8a',t:'MTc5NjQ2NTUyOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a652454f6d15ff8a',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"592714df19074b3b85668cfe8f554b86","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
