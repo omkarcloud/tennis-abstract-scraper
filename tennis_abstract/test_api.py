@@ -57,11 +57,12 @@ class Site:
 
     swiatek_search = []
 
-    def fetch_player(self, ref):
-        self.calls.append(("player", ref))
+    def fetch_player(self, ref, women=False):
+        self.calls.append(("wplayer" if women else "player", ref))
         if "Alcaraz" in ref:
             return fixture("player_alcaraz.html")
-        if "Swiatek" in ref:
+        # As the site: the men's page finds a woman by her name, not by her number.
+        if "Swiatek" in ref and (women or not ref[:1].isdigit()):
             return fixture("player_swiatek.html")
         self._not_found("player")
 
@@ -208,6 +209,17 @@ def test_player_profile(site):
 def test_player_profile_not_found(site):
     with pytest.raises(fetch.TennisAbstractNotFound):
         api.player_profile(player="NoSuchPlayer")
+    assert kinds(site) == ["player"]                         # a name the men's page does not know: no second page
+
+
+def test_player_profile_of_a_woman_by_number(site):
+    # The men's page answers "No player found." for a woman's number (200033/SerenaWilliams,
+    # 2026-12-07); the women's page has her.
+    answer = api.player_profile(player="206252/IgaSwiatek")
+    assert answer["name"] == "Iga Swiatek" and answer["tour"] == "wta"
+    assert kinds(site) == ["player", "wplayer"]
+    with pytest.raises(fetch.TennisAbstractNotFound):
+        api.player_profile(player="999999/NoSuchPlayer")
 
 
 # ---- players/matches ------------------------------------------------------------------------

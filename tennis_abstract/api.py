@@ -122,7 +122,14 @@ def _player_id(player, name_param, identity=None):
 # ---- players/profile ---------------------------------------------------------------------
 
 def _profile_record(player):
-    html = fetch.fetch_player(player)
+    number = refs.player_number(player)
+    try:
+        html = fetch.fetch_player(player)
+    except TennisAbstractNotFound:
+        if not number:
+            raise
+        # The men's page finds no one by a woman's number: her page is the women's one.
+        html = fetch.fetch_player(player, women=True)
     record = parsers.parse_player_page(html)
     if record is None:
         raise TennisAbstractNotFound(f"player {player} not found")

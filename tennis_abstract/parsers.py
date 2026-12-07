@@ -193,7 +193,9 @@ def parse_search(payload):
 def parse_player_vars(text):
     """The profile a classic page, a match file or a stat-table page carries
     in its script variables -> a dict; None when the text has no `fullname`.
-    Height and the federation ids are here and nowhere on the visible page."""
+    Height and the federation ids are here and nowhere on the visible page.
+    The doubles ranks are not read: `current_dubs` and `peak_dubs` say "UNR"
+    even for a doubles No. 1 (Rajeev Ram, 2026-12-07)."""
     values = js_scalars(text)
     if not values.get("fullname"):
         return None
@@ -204,7 +206,7 @@ def parse_player_vars(text):
     tour = tour.lower()
     wiki = values.get("wiki_id")
     twitter = values.get("twitter")
-    ranks = {key: _rank(values.get(key)) for key in ("currentrank", "peakrank", "current_dubs", "peak_dubs")}
+    ranks = {key: _rank(values.get(key)) for key in ("currentrank", "peakrank")}
     return {
         "name": values.get("fullname"),
         "last_name": values.get("lastname"),
@@ -224,9 +226,6 @@ def parse_player_vars(text):
         "live_rank": _rank(values.get("liverank")),
         "elo_rank": _rank(values.get("elo_rank")),
         "elo_rating": _int(values.get("elo_rating")),
-        "current_doubles_rank": ranks["current_dubs"],
-        "peak_doubles_rank": ranks["peak_dubs"],
-        "peak_doubles_rank_date": iso_date(values.get("peakfirst_dubs")),
         "twitter": twitter,
         "twitter_link": f"https://twitter.com/{twitter}" if twitter else None,
         "wikipedia_link": f"https://en.wikipedia.org/wiki/{wiki}" if wiki else None,
@@ -451,7 +450,9 @@ def _player_table(doc, table):
 
 
 def _bio(doc):
-    """The player page's header block -> the profile lines it prints."""
+    """The player page's header block -> the profile lines it prints. It
+    prints no doubles rank, not even for a doubles No. 1 (Rajeev Ram,
+    2026-12-07): only the year-end table has doubles ranks."""
     bio = _by_id(doc, "bio")
     heading = _first(bio.xpath(".//h1")) if bio is not None else None
     if heading is None:
@@ -464,7 +465,6 @@ def _bio(doc):
         "birth_date": None, "age": None, "death_date": None, "plays": None, "backhand": None,
         "current_rank": None, "peak_rank": None, "peak_rank_date": None,
         "elo_rank": None, "elo_rating": None,
-        "current_doubles_rank": None, "peak_doubles_rank": None, "peak_doubles_rank_date": None,
         "twitter": None, "twitter_link": None, "wikipedia_link": None,
         "photo_link": None, "photo_credit": None, "photo_credit_link": None,
         "other_lines": [],
@@ -500,7 +500,7 @@ def _bio(doc):
             hand = re.match(r"([A-Za-z]+)(?:\s*\(([a-z-]+) backhand\))?", value)
             info["plays"] = hand.group(1) if hand else value or None
             info["backhand"] = hand.group(2) if hand else None
-        elif label in ("current rank", "peak rank", "current doubles rank", "peak doubles rank"):
+        elif label in ("current rank", "peak rank"):
             key = label.replace(" ", "_")
             info[key] = lead
             if label.startswith("peak"):

@@ -289,9 +289,12 @@ def fetch_search(query, tour_letter=None):
 
 # ---- players ---------------------------------------------------------------------------
 
-def fetch_player(ref):
-    """The player page (player.cgi serves men and women)."""
-    return _get_cgi(f"/cgi-bin/player.cgi?p={_q(ref)}", f"player {ref}")
+def fetch_player(ref, women=False):
+    """The player page. player.cgi serves men and women by name, but by number
+    only men: a woman's "200033/SerenaWilliams" is "No player found." there,
+    and her page is wplayer.cgi's (`women=True`)."""
+    page = "wplayer.cgi" if women else "player.cgi"
+    return _get_cgi(f"/cgi-bin/{page}?p={_q(ref)}", f"player {ref}")
 
 
 def fetch_player_classic(ref):
