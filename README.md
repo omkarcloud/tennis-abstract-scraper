@@ -7,7 +7,7 @@ Tennis Abstract Scraper is a **free and open-source** scraper that gets you **un
 - 👤 **Full profiles of 3,800+ ranked ATP & WTA players** — country, birth date, plays, backhand, current & peak rank, Elo, titles, career splits and head-to-heads
 - 🎾 **Every match of a career — 1,526 for Novak Djokovic alone** — date, tournament, surface, round, score, opponent, both ranks, aces, double faults, serve and break points
 - 📊 **18,600+ matches charted shot by shot** — serve direction, return depth, rally length, winners, forced & unforced errors, and every point in order
-- 🏆 **Results back to 1877, 1,200+ tournaments a season** — draws, scores, seeds, player stat totals, Elo ratings, live forecasts and 47 stat reports
+- 🏆 **Results back to 1877, 1,200+ tournaments a season** — draws, scores, seeds, player stat totals, Elo ratings, live forecasts and 43 stat reports
 
 ## 🎾 Example: A Full Player Profile
 
@@ -105,7 +105,7 @@ All 16 endpoints are now live at `http://localhost:8000`.
 | Current Tournaments / Tournament Forecast | `/tournaments/current`, `/tournaments/forecast` | Live events and each player's chance of reaching every round |
 | Tournaments / Tournament Results | `/tournaments/list`, `/tournaments/results` | Every event since 1877 with its draw, scores and stat totals |
 | Charted Matches / Charted Match Stats / Charted Match Points | `/charted-matches/list`, `/charted-matches/details`, `/charted-matches/points` | 18,600+ matches charted shot by shot, every point in order |
-| Reports / Report Details | `/reports/list`, `/reports/details` | 47 stat reports: leaderboards, rankings by age, head-to-head grids |
+| Reports / Report Details | `/reports/list`, `/reports/details` | 43 stat reports: leaderboards, rankings by age, head-to-head grids |
 
 
 ## 🔍 Exploring Parameters
