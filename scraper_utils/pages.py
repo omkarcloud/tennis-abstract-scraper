@@ -65,6 +65,87 @@ def assigned_json_text(text, name):
         return None
 
 
+def assigned_json_any(text, name):
+    """assigned_json(), for a page that writes `name =` more than once: the
+    value of the first assignment that is JSON (a page may first write a
+    JavaScript literal such as `name = {id: 1};`, then the full JSON). None
+    when no assignment of `name` holds JSON."""
+    decoder = json.JSONDecoder()
+    for match in re.finditer(re.escape(name) + r"\s*=\s*(?=[\[{])", text or ""):
+        try:
+            return decoder.raw_decode(text, match.end())[0]
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+_JS_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "b": "\b", "f": "\f", "v": "\v", "0": "\0"}
+# JavaScript writes a character beyond U+FFFF as two \uXXXX escapes (its two UTF-16 halves).
+_SURROGATE_PAIR = re.compile("[\ud800-\udbff][\udc00-\udfff]")
+
+
+def _joined_pair(match):
+    high, low = match.group()
+    return chr(0x10000 + ((ord(high) - 0xD800) << 10) + (ord(low) - 0xDC00))
+
+
+def _js_string(text, start):
+    """The text of the JavaScript string literal that opens at text[start]
+    (a ' or a "), with its escapes read. None when it does not end."""
+    quote, out, i, n = text[start], [], start + 1, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == quote:
+            # the two halves of one character become that character: left as two, the text
+            # cannot be written as UTF-8
+            return _SURROGATE_PAIR.sub(_joined_pair, "".join(out))
+        if ch == "\\" and i + 1 < n:
+            nxt = text[i + 1]
+            try:
+                if nxt == "u" and text[i + 2:i + 3] == "{":
+                    end = text.index("}", i + 3)
+                    out.append(chr(int(text[i + 3:end], 16)))
+                    i = end + 1
+                    continue
+                if nxt == "u":
+                    out.append(chr(int(text[i + 2:i + 6], 16)))
+                    i += 6
+                    continue
+                if nxt == "x":
+                    out.append(chr(int(text[i + 2:i + 4], 16)))
+                    i += 4
+                    continue
+            except ValueError:
+                return None
+            out.append(_JS_ESCAPES.get(nxt, nxt))
+            i += 2
+            continue
+        if ch == "\n":
+            return None
+        out.append(ch)
+        i += 1
+    return None
+
+
+def assigned_js_string_json(text, name):
+    """The JSON value a page's script assigns to `name` inside a JavaScript
+    string literal, single or double quoted, bare or wrapped in JSON.parse:
+    `window.data = '[{"a":1}]';` and `window.state=JSON.parse('{"a":"it\\'s"}')`
+    -> the list / the dict. The literal's own escapes are read first, then
+    the text is decoded as JSON. Read from the first such assignment that
+    decodes; None when the page has none."""
+    pattern = re.escape(name) + r"\s*=\s*(?:JSON\.parse\(\s*)?(?=['\"])"
+    for match in re.finditer(pattern, text or ""):
+        inner = _js_string(text, match.end())
+        if inner is None:
+            continue
+        try:
+            return json.loads(inner)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
 _ICE_MARK = "window.__ICE_APP_CONTEXT__ || {};var b = "
 
 
@@ -96,6 +177,24 @@ def inertia_page(text):
         return None
     try:
         value = json.loads(html.unescape(match.group(1)))
+    except (json.JSONDecodeError, TypeError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+_NEXT_DATA_RE = re.compile(r'<script\b[^>]*\bid=["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>', re.S | re.I)
+
+
+def next_data(text):
+    """The data a Next.js pages-router page carries in its
+    `<script id="__NEXT_DATA__" type="application/json">` element: a dict with
+    `props`, `page`, `query` and `buildId`. None when the page has no such
+    script, or what it holds is not a JSON object."""
+    match = _NEXT_DATA_RE.search(text or "")
+    if not match:
+        return None
+    try:
+        value = json.loads(match.group(1))
     except (json.JSONDecodeError, TypeError):
         return None
     return value if isinstance(value, dict) else None

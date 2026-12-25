@@ -13,7 +13,8 @@ server's own address. Two kinds of page:
     (tournament forecasts), the home page and /navbar.js.
 
   * RATE-LIMITED: every other /cgi-bin/ page (player, player-classic,
-    player-more, tourney, season and their women's twins). Cloudflare
+    player-more, tourney, season and their women's twins, and since
+    2026-12-23 elo-ratings.cgi, the Elo lists). Cloudflare
     allows 3 requests per 10 seconds per address; the 4th answers HTTP 429
     (its "Error 1015" page, retry-after: 10) and the address is refused for
     10-13 seconds. Cached copies (cf-cache-status: HIT) count too.
@@ -29,10 +30,17 @@ filter links). Cloudflare answers them with a challenge on every exit
 the rows instead (api.py). /jsmatches/ is never read for a man: his file is
 years old or missing, his rows are inline in player-classic.cgi.
 
-Not-found answers: a /cgi-bin/ page answers HTTP 404 with a line of text
-("No player found."), a static path HTTP 404 with a small HTML page, the
-search an empty list. player-more.cgi answers HTTP 200 without its table
-for an unknown table or the other tour's player (parsers return None).
+Not-found answers (the site's layout since 2026-12-23): a /cgi-bin/ page
+answers HTTP 404 with a page of the site (an unknown player, tournament,
+season, stat table, or the other tour's player on player-more.cgi), a static
+path HTTP 404 with a small HTML page, the search an empty list. So a page
+answered 200 that the parsers cannot read is a page in a layout they do not
+know: api.py answers it as an upstream failure, never as no data or not found.
+
+Plain curl is refused with Cloudflare's challenge (HTTP 403 "Just a
+moment...", cf-mitigated: challenge) on the HTML pages since about
+2026-12-23; the chrome TLS handshake of curl_cffi passes from every exit
+kind (2026-12-25). A challenge, whatever its status, is a block.
 
 Failure taxonomy (scraper_errors, mapped to HTTP by route_glue):
   TennisAbstractUpstreamError  transport failure / 5xx           - retryable
@@ -42,6 +50,7 @@ Failure taxonomy (scraper_errors, mapped to HTTP by route_glue):
 """
 import codecs
 import os
+import re
 import sys
 import threading
 import time
@@ -61,7 +70,8 @@ from tennis_abstract.refs import SITE
 IMPERSONATE = "chrome"
 PAGE_TIMEOUT = 30      # a long career's match page is ~650 KB
 OVERFLOW_TIMEOUT = 15  # one try on a fresh overflow exit: a real answer took 0.9 s (median of 30 exits) and
-                       # 4 s for the 650 KB page, 2026-12-05; an exit slower than this is left for the next try
+                       # 4 s for the 650 KB page, 2026-12-05; 1.9 s on datacenter:clean-fast, 2026-12-25 (the
+                       # pages are heavier since the redesign); an exit slower than this is left for the next try
 INDEX_TIMEOUT = 45     # the charted match list is 2.8 MB
 SEARCH_TIMEOUT = 15
 
@@ -153,15 +163,26 @@ def _classify(resp, label):
                               TennisAbstractBlocked, TennisAbstractUpstreamError)
 
 
+# Cloudflare's interstitial names itself in its <title>; a real page of the site never does.
+_CHALLENGE_TITLE_RE = re.compile(r"<title>\s*Just a moment", re.I)
+
+
+def _is_challenge(resp):
+    """Cloudflare's challenge in place of the page, whatever its status: the
+    cf-mitigated header, a 403 / 429 / 503 with a challenge marker, or its
+    "Just a moment..." page answered with any other status."""
+    head = resp.content[:4000].decode("latin-1")
+    return _is_challenged(resp.status_code, resp.headers, head) or bool(_CHALLENGE_TITLE_RE.search(head))
+
+
 def _read(sess, url, headers, timeout, label):
     """One GET -> the page text, or the site's error."""
     try:
         resp = sess.get(url, headers=headers, timeout=timeout)
     except Exception as e:
         raise TennisAbstractUpstreamError(f"request failed: {type(e).__name__}: {e}")
-    if resp.status_code != 404 and _is_challenged(
-            resp.status_code, resp.headers, resp.content[:4000].decode("latin-1")):
-        raise TennisAbstractBlocked(f"challenge page for {label}")
+    if _is_challenge(resp):
+        raise TennisAbstractBlocked(f"challenge page (HTTP {resp.status_code}) for {label}")
     _classify(resp, label)
     return _text(resp)
 
@@ -276,6 +297,8 @@ def fetch_search(query, tour_letter=None):
             resp = _session().get(SITE + path, headers=SEARCH_HEADERS, timeout=SEARCH_TIMEOUT)
         except Exception as e:
             raise TennisAbstractUpstreamError(f"request failed: {type(e).__name__}: {e}")
+        if _is_challenge(resp):
+            raise TennisAbstractBlocked(f"challenge page (HTTP {resp.status_code}) for search")
         text = _classify(resp, "search")
         try:
             payload = resp.json()
@@ -327,8 +350,21 @@ def fetch_charting_player(name_param):
 
 # ---- reports ---------------------------------------------------------------------------
 
+# The two Elo reports became the rate-limited /cgi-bin/elo-ratings.cgi on 2026-12-23
+# (/reports/<tour>_elo_ratings.html redirects to its first page).
+ELO_REPORTS = {"atp_elo_ratings": "atp", "wta_elo_ratings": "wta"}
+
+
 def fetch_report(slug):
+    if slug in ELO_REPORTS:
+        return fetch_elo(ELO_REPORTS[slug])
     return _get(f"/reports/{slug}.html", f"report {slug}")
+
+
+def fetch_elo(tour, page=1):
+    """One page of the Elo ratings: 100 players, in Elo order. A page past
+    the end answers the last page (the pager line says which rows it holds)."""
+    return _get_cgi(f"/cgi-bin/elo-ratings.cgi?t={tour}&v=elo&page={int(page)}", f"{tour.upper()} Elo ratings page {page}")
 
 
 def fetch_home():

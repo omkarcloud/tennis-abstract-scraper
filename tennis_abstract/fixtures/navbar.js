@@ -4,7 +4,7 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
 <h1 class="siteheader"><span class="blackheader">
 <a href="https://www.tennisabstract.com">&nbsp;tennis<span style="color: blue">abstract</span>.com</span></h1></td>
 
-<td colspan=4 style="vertical-align: bottom; margin-bottom: 5px; padding-bottom: 10px;"><span class="blogtext">&nbsp;&nbsp;<i>Latest blog post:</i> <a href="https://www.tennisabstract.com/blog/2026/11/18/flavio-cobollis-upside-down-season/">Flavio Cobolli&#8217;s Upside-Down Season</a></span></td>
+<td colspan=4 style="vertical-align: bottom; margin-bottom: 5px; padding-bottom: 10px;"><span class="blogtext">&nbsp;&nbsp;<i>Latest blog post:</i> <a href="https://www.tennisabstract.com/blog/2026/12/23/the-tennis-abstract-advent-calendar-explosion/">The Tennis Abstract Advent Calendar Explosion</a></span></td>
 
 </tr>
 
@@ -40,16 +40,16 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
         <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=DaniilMedvedev">Daniil Medvedev</a></td>
       </tr>
       <tr>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=ShirleyFry">Shirley Fry</a></td>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=RogerFederer">Roger Federer</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=CillyAussem">Cilly Aussem</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=JuanMartinDelPotro">Juan Martin Del Potro</a></td>
       </tr>
       <tr>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=SteffiGraf">Steffi Graf</a></td>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=AndresGomez">Andres Gomez</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=MargaretCourt">Margaret Court</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=IvanLendl">Ivan Lendl</a></td>
       </tr>
       <tr>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=NancyRichey">Nancy Richey</a></td>
-        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=BrianTeacher">Brian Teacher</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=HelenWills">Helen Wills</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/player.cgi?p=JohnMcenroe">John Mcenroe</a></td>
       </tr>
     </table>
     </div>
@@ -67,12 +67,12 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
         <td><span class="dropdown-item">Men:</span></td>
       </tr>
       <tr>
-        <td><a href="https://tennisabstract.com/reports/wta_elo_ratings.html">WTA Elo Leaders</a></td>
-        <td><a href="https://tennisabstract.com/reports/atp_elo_ratings.html">ATP Elo Leaders</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=wta&amp;v=elo">WTA Elo Leaders</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=atp&amp;v=elo">ATP Elo Leaders</a></td>
       </tr>
       <tr>
-        <td><a href="https://tennisabstract.com/reports/wta_season_yelo_ratings.html">WTA yElo Leaders</a></td>
-        <td><a href="https://tennisabstract.com/reports/atp_season_yelo_ratings.html">ATP yElo Leaders</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=wta&amp;v=yelo">WTA yElo Leaders</a></td>
+        <td><a href="https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=atp&amp;v=yelo">ATP yElo Leaders</a></td>
       </tr>
       <tr>
         <td><a href="https://tennisabstract.com/reports/wtaRankings.html">WTA Rankings</a></td>
@@ -144,9 +144,9 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
     </button>
     <div class="dropdown-content">
       <span class="dropdown-item">Latest posts:</span>
+      <a href="https://www.tennisabstract.com/blog/2026/12/23/the-tennis-abstract-advent-calendar-explosion/">The Tennis Abstract Advent Calendar Explosion</a>
+      <a href="https://www.tennisabstract.com/blog/2026/12/10/tennis-128-two-slams-are-not-enough/">Tennis 128: Two Slams Are Not Enough</a>
       <a href="https://www.tennisabstract.com/blog/2026/11/18/flavio-cobollis-upside-down-season/">Flavio Cobolli&#8217;s Upside-Down Season</a>
-      <a href="https://www.tennisabstract.com/blog/2026/11/17/ben-sheltons-pliable-ceiling/">Ben Shelton&#8217;s Pliable Ceiling</a>
-      <a href="https://www.tennisabstract.com/blog/2026/10/22/does-this-mens-tennis-season-suck-or-what/">Does This Men&#8217;s Tennis Season Suck, Or What?</a>
       <span class="dropdown-item">More:</span>
       <a href="https://www.tennisabstract.com/blog/2022/02/01/introducing-the-tennis-128/">The Tennis 128</a>
       <a href="https://www.tennisabstract.com/blog/2023/03/28/battles-boycotts-and-breakouts-1973-redux/">1973 Redux</a>  
@@ -160,14 +160,13 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
       <i class="fa fa-caret-down"></i>
     </button>
     <div class="dropdown-content">
-      <a href="https://www.tennisabstract.com/current/2026WTAAngers125.html">WTA Angers 125</a>
-      <a href="https://www.tennisabstract.com/current/2026WTAQuito125.html">WTA Quito 125</a>
-      <a href="https://www.tennisabstract.com/current/2026Bogota(LosLagartos)Challenger.html">Bogota (Los Lagartos) Challenger</a>
-      <a href="https://www.tennisabstract.com/current/2026ChisinauIndoorsChallenger.html">Chisinau Indoors Challenger</a>
-      <a href="https://www.tennisabstract.com/current/2026Hersonissos5Challenger.html">Hersonissos 5 Challenger</a>
-      <a href="https://www.tennisabstract.com/current/2026SomaBayChallenger.html">Soma Bay Challenger</a>
-      <a href="https://www.tennisabstract.com/current/2026TemucoChallenger.html">Temuco Challenger</a>
-      <a href="https://www.tennisabstract.com/current/2026TrnavaChallenger.html">Trnava Challenger</a>
+      <a href="https://www.tennisabstract.com/current/2026W35Pune.html">W35 Pune</a>
+      <a href="https://www.tennisabstract.com/current/2026W15Antalya.html">W15 Antalya</a>
+      <a href="https://www.tennisabstract.com/current/2026W15Monastir.html">W15 Monastir</a>
+      <a href="https://www.tennisabstract.com/current/2026M15Antalya.html">M15 Antalya</a>
+      <a href="https://www.tennisabstract.com/current/2026M15Bali.html">M15 Bali</a>
+      <a href="https://www.tennisabstract.com/current/2026M15Monastir.html">M15 Monastir</a>
+      <a href="https://www.tennisabstract.com/current/events_this_week.html"><b>All Current Events</b></a>
     </div>
   </div>
 </td>
@@ -200,6 +199,6 @@ var navbar = `<table width=100% style="border-collapse: collapse;">
   l.href = '/style/search.css';
   document.head.appendChild(l);
   var s = document.createElement('script');
-  s.src = '/search.js';
+  s.src = '/search.js?v=2';
   document.head.appendChild(s);
 })();

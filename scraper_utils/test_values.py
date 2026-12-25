@@ -143,3 +143,17 @@ def test_price_number_reads_either_way_of_writing_the_marks():
     assert price_number(13.22) == 13.22 and price_number(7) == 7
     assert price_number(None) is None and price_number(True) is None and price_number("See price in cart") is None
 
+
+def test_scaled_number_financial_reads_trillions_and_a_dash_minus():
+    assert V.scaled_number_financial("5.119T") == 5119000000000 and V.scaled_number_financial("14.532B") == 14532000000
+    assert V.scaled_number_financial("178.9428M") == 178942800 and V.scaled_number_financial("$135K") == 135000
+    assert V.scaled_number_financial("31,715,296.00") == 31715296 and V.scaled_number_financial("0.31%") == 0.31
+    assert V.scaled_number_financial("\u20137.38%") == -7.38 and V.scaled_number_financial("\u221244.41%") == -44.41
+    assert V.scaled_number_financial("-1.5") == -1.5 and V.scaled_number_financial("724.7500") == 724.75
+    # exact: the float product of 16.2035 and a billion is 16203499999.999998
+    assert V.scaled_number_financial("16.2035B") == 16203500000 and V.scaled_number_financial("0.0722") == 0.0722
+    # a letter that starts a word is no scale
+    assert V.scaled_number_financial("3 tonnes") == 3 and V.scaled_number_financial("12 Trades") == 12
+    assert V.scaled_number_financial(128) == 128 and V.scaled_number_financial(2.5) == 2.5
+    assert V.scaled_number_financial(None) is None and V.scaled_number_financial(True) is None
+    assert V.scaled_number_financial("n/a") is None and V.scaled_number_financial("") is None

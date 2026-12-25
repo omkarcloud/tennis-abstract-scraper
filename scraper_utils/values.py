@@ -7,6 +7,7 @@ the variant by what the site's data needs; all of them return None for None,
 booleans, junk, NaN and infinity."""
 import math
 import re
+from decimal import Decimal
 
 # ---- safe access ---------------------------------------------------------------------------
 
@@ -183,6 +184,30 @@ def scaled_number(value):
     if not match:
         return None
     return number(round(float(match.group(1)) * _SCALES.get((match.group(2) or "").lower(), 1), 6))
+
+
+# Financial pages add T for trillions to the same letters ('5.119T' market cap).
+_SCALED_FINANCIAL = re.compile(r"(-?\d+(?:\.\d+)?)(?:\s*([kKmMbBtT])(?![A-Za-z]))?")
+_FINANCIAL_SCALES = {**_SCALES, "t": 1_000_000_000_000}
+
+
+def scaled_number_financial(value):
+    """scaled_number(), for a text that may also write trillions with a T
+    right after the number, as market data does: '5.119T' -> 5119000000000,
+    '14.532B' -> 14532000000, '178.9428M' -> 178942800, '31,715,296.00' ->
+    31715296, '0.31%' -> 0.31. A minus written as a dash ('–7.38%') is read
+    as a minus. The scaling is exact ('16.2035B' is 16203500000, not a float
+    beside it). A whole result is an int; a number passes through; None, a
+    bool and a text without a number -> None."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return number(value)
+    match = _SCALED_FINANCIAL.search(str(value).replace(",", "").replace("\u2013", "-").replace("\u2212", "-"))
+    if not match:
+        return None
+    scaled = Decimal(match.group(1)) * _FINANCIAL_SCALES.get((match.group(2) or "").lower(), 1)
+    return int(scaled) if scaled == scaled.to_integral_value() else float(scaled)
 
 
 # Korean writes a rounded count with its own units: 천 (thousand), 만 (ten thousand), 억 (hundred

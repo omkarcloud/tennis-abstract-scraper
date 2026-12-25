@@ -204,12 +204,60 @@ def test_a_pool_exit_takes_a_fresh_exit_per_call(quiet):
 
 # ---- refusals and not-found answers -----------------------------------------------------
 
-def test_challenge_page_is_a_block(quiet):
-    challenged = FakeSession(Answer(403, raw("refused_challenge.html"), {"cf-mitigated": "challenge"}))
+# Cloudflare's challenge as the site sends it to plain curl since about 2026-12-23
+# (refused_challenge.html, 2026-12-25), and the forms it could take for us.
+_CHALLENGES = [
+    pytest.param(403, {"cf-mitigated": "challenge"}, id="403-cf-mitigated"),
+    pytest.param(403, {}, id="403-markers-only"),
+    pytest.param(503, {}, id="503-markers-only"),
+    pytest.param(200, {}, id="200-just-a-moment"),
+]
+_CALLS = [
+    pytest.param(lambda: fetch.fetch_report("atpRankings"), id="static-report"),
+    pytest.param(lambda: fetch.fetch_player("CarlosAlcaraz"), id="cgi-player"),
+    pytest.param(lambda: fetch.fetch_elo("atp", 1), id="cgi-elo"),
+    pytest.param(lambda: fetch.fetch_search("alcaraz"), id="search"),
+    pytest.param(lambda: fetch.fetch_home(), id="home"),
+]
+
+
+@pytest.mark.parametrize("status,headers", _CHALLENGES)
+@pytest.mark.parametrize("call", _CALLS)
+def test_challenge_page_is_a_block(quiet, status, headers, call):
+    """A challenge in place of the page is a block (route_glue: 502 and an
+    "upstream failure" line), never a page handed to the parsers."""
+    challenged = FakeSession(Answer(status, raw("refused_challenge.html"), headers))
     quiet.setattr(fetch, "_session", lambda: challenged)
+    quiet.setattr(fetch.egress, "exit_session", lambda *a, **k: challenged)
     quiet.setattr(config, "MAX_RETRIES", 1, raising=False)
-    with pytest.raises(fetch.TennisAbstractBlocked):
-        fetch.fetch_report("atpRankings")
+    with pytest.raises(fetch.TennisAbstractBlocked) as caught:
+        call()
+    assert isinstance(caught.value, fetch.TennisAbstractUpstreamError)       # retryable, never NotFound
+    assert f"HTTP {status}" in str(caught.value)
+
+
+def test_challenge_fixture_is_todays_page():
+    page = raw("refused_challenge.html").decode("utf-8")
+    assert "<title>Just a moment...</title>" in page and "challenges.cloudflare.com" in page
+
+
+def test_a_real_page_is_no_challenge(quiet):
+    # A real page carries Cloudflare's own scripts ("challenge-platform"): only the interstitial is a block.
+    page = FakeSession(Answer(200, raw("static_not_found.html").replace(b"404 Not Found", b"Fine")))
+    quiet.setattr(fetch, "_session", lambda: page)
+    assert b"challenge-platform" in raw("static_not_found.html")
+    assert "Fine" in fetch.fetch_home()
+
+
+def test_a_challenge_is_retried_on_a_fresh_session(quiet):
+    flaky = FakeSession(Answer(403, raw("refused_challenge.html"), {"cf-mitigated": "challenge"}),
+                        Answer(200, b"<html><body>the report</body></html>"))
+    dropped = []
+    quiet.setattr(fetch, "_session", lambda: flaky)
+    quiet.setattr(fetch, "_drop_session", lambda: dropped.append(1))
+    quiet.setattr(config, "MAX_RETRIES", 2, raising=False)
+    assert "the report" in fetch.fetch_report("atpRankings")
+    assert len(flaky.calls) == 2 and dropped == [1]
 
 
 def test_rate_limit_page_is_a_block(quiet):
@@ -222,9 +270,10 @@ def test_rate_limit_page_is_a_block(quiet):
 
 
 @pytest.mark.parametrize("call,body", [
-    (lambda: fetch.fetch_player("NoSuchPlayer"), "player_not_found.txt"),
-    (lambda: fetch.fetch_tournament("2026-9999/x", "atp"), "tournament_not_found.txt"),
-    (lambda: fetch.fetch_season("atp", 1877), "season_not_found.txt"),
+    (lambda: fetch.fetch_player("NoSuchPlayer"), "player_not_found.html"),
+    (lambda: fetch.fetch_tournament("2026-9999/x", "atp"), "tournament_not_found.html"),
+    (lambda: fetch.fetch_season("atp", 1877), "season_not_found.html"),
+    (lambda: fetch.fetch_player_more("207989/Carlos-Alcaraz", "nosuch", "atp"), "stat_table_unknown_table.html"),
     (lambda: fetch.fetch_report("nope"), "static_not_found.html"),
     (lambda: fetch.fetch_charted_match("20250126-M-Nowhere-F-A-B"), "static_not_found.html"),
 ])
@@ -269,6 +318,25 @@ def test_a_stray_latin1_byte_does_not_lose_the_page(quiet):
     quiet.setattr(fetch, "_session", lambda: page)
     text = fetch.fetch_charting_index()
     assert "Hertogenbosch" in text and "café" in text and "\xa0" in text
+
+
+def test_elo_page_rides_the_rate_limited_lane(quiet):
+    own = FakeSession(Answer(200, b"<html><body>own</body></html>"))
+    spare = FakeSession(Answer(200, b"<html><body>spare</body></html>"))
+    quiet.setattr(fetch, "_session", lambda: own)
+    quiet.setattr(fetch.egress, "exit_session", lambda name, **k: spare)
+    assert "own" in fetch.fetch_elo("atp", 3)
+    assert own.calls[0][0] == "https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=atp&v=elo&page=3"
+    assert "spare" in fetch.fetch_elo("wta", 1)                       # the next turn is 4 s away: overflow
+    assert spare.calls[0][0] == "https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t=wta&v=elo&page=1"
+
+
+@pytest.mark.parametrize("slug,tour", [("atp_elo_ratings", "atp"), ("wta_elo_ratings", "wta")])
+def test_the_elo_reports_are_the_elo_page(quiet, slug, tour):
+    own = FakeSession(Answer(200, b"<html><body>elo</body></html>"))
+    quiet.setattr(fetch, "_session", lambda: own)
+    assert "elo" in fetch.fetch_report(slug)
+    assert own.calls[0][0] == f"https://www.tennisabstract.com/cgi-bin/elo-ratings.cgi?t={tour}&v=elo&page=1"
 
 
 def test_player_ref_keeps_its_slash():

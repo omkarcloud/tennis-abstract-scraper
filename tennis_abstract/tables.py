@@ -29,14 +29,16 @@ one grammar, read here once:
              site's filter links (player-classic.cgi?...&f=) answer a
              challenge to every client and are dropped.
   * totals   a row printed all in bold without a link ("Career (300
-             matches)", "All Main Draw Players") goes to `totals`, not `rows`.
+             matches)", "All Main Draw Players"), or one the page marks as a
+             total (<tr class="total">, a <tfoot> row), goes to `totals`, not
+             `rows`.
 """
 import re
 
 from tennis_abstract import refs
 
 _SPACE_RE = re.compile(r"\s+")
-_COUNTED_RE = re.compile(r"-+%$")
+_COUNTED_RE = re.compile(r"(?:-+|\s+)%$")     # "Won---%", and since 2026-12-23 "Won %": a count with its percent
 _RALLY_RANGE_RE = re.compile(r"^\d+\s?(?:-\s?\d+|\+|\s+plus\b)")
 # Labels whose "2/0" is two counts side by side, not a share of a total.
 _TEXT_LABELS = {"FH/BH"}
@@ -100,6 +102,9 @@ KEYS = {
     "inPtsW": "in_points_won", "inPtsL": "in_points_lost", "inPtsWon": "in_points_won",
     "inPtsLost": "in_points_lost", "AvgRally": "average_rally_length", "RallyLen": "rally_length",
     "rallyLen": "rally_length", "w&d": "wide_and_deep", "unk": "unknown", "T": "down_the_t",
+    # The player page's "Elo Forecasts and Betting Odds" table (since the 2026-12-23 layout).
+    "vElo": "opponent_elo", "sElo": "surface_elo", "v-sElo": "opponent_surface_elo",
+    "sElo W%": "surface_elo_win_percent", "Odds W%": "odds_win_percent", "vOdds": "opponent_odds",
 }
 
 _KEY_WORDS = (
@@ -230,9 +235,11 @@ def player_of(cell):
 
 
 def seed_entry(value):
-    """"2" -> (2, None); "WC" -> (None, "WC"); "5/WC" -> (5, "WC")."""
+    """"2" -> (2, None); "WC" -> (None, "WC"); "5/WC" -> (5, "WC"). A
+    number is read like its text: an Entry column that holds seeds alone (a
+    Tour Finals' stat summary) is a column of numbers."""
     seed = entry = None
-    for part in re.split(r"[/,\s]+", text_of(value or "")):
+    for part in re.split(r"[/,\s]+", text_of(str(value)) if value is not None else ""):
         if part.isdigit():
             seed = int(part)
         elif part:
@@ -398,17 +405,18 @@ def parse_table(table, title=None, note=None, first_key=None, totals=True, hooks
     columns = _columns(header)
     if first_key:
         columns[0]["key"] = first_key
-    rows = []
+    rows, marked = [], []
     for tr in body_rows(table):
         cells = tr.xpath("./td|./th")
         if not any(text_of(c) for c in cells):
             continue
         rows.append(cells)
+        marked.append(_is_marked_total(tr))
     if not rows:
         return None
     width = len(columns)
     texts = [[text_of(cells[i]) if i < len(cells) else "" for i in range(width)] for cells in rows]
-    is_total = [totals and _is_total(cells) for cells in rows]
+    is_total = [totals and (marked[n] or _is_total(cells)) for n, cells in enumerate(rows)]
     if sum(is_total) * 2 > len(rows) > 1:
         is_total = [False] * len(rows)
 
@@ -468,6 +476,15 @@ def parse_table(table, title=None, note=None, first_key=None, totals=True, hooks
         "rows": [row for n, row in enumerate(out_rows) if not is_total[n]],
         "totals": [row for n, row in enumerate(out_rows) if is_total[n]],
     }
+
+
+def _is_marked_total(tr):
+    """A summary row as the site's layout since 2026-12-23 marks it: <tr
+    class="total"> or a row of the table's <tfoot>, linking no player,
+    tournament or match ("All main-draw players")."""
+    if not ("total" in (tr.get("class") or "").split() or tr.xpath("ancestor::tfoot")):
+        return False
+    return not any(not _is_noise_link(a.get("href")) for a in tr.iter("a"))
 
 
 def _is_total(cells):

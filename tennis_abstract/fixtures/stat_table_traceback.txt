@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "/var/www/tennisabstract/cgi-bin/player-more.cgi", line 60, in <module>
-    player_id, player_name = pparam.split('/')
-    ^^^^^^^^^^^^^^^^^^^^^^
-ValueError: not enough values to unpack (expected 2, got 1)

@@ -1,6 +1,7 @@
 """Offline tests for the /tennis-abstract/* endpoint functions: which upstream
 pages an endpoint reads, the match filters and the paging this API applies,
-and the not-found answers.
+the not-found answers, and that a page in a layout the parsers do not know
+is an upstream failure (502), never empty data or a 404.
 
     python -m pytest tennis_abstract/test_api.py -q
 
@@ -84,21 +85,31 @@ class Site:
         self.calls.append(("more", ref, table, tour))
         if "Alcaraz" in ref and tour == "atp" and table == "serve-speed":
             return fixture("stat_table_alcaraz_serve_speed.html")
-        return fixture("stat_table_unknown_table.html")
+        # As the site since 2026-12-23: HTTP 404 for a table it does not have and for the other tour's player.
+        self._not_found("stat table")
 
     def fetch_charting_player(self, name_param):
         self.calls.append(("charting_player", name_param))
         if name_param == "CarlosAlcaraz":
             return fixture("charting_player_alcaraz.html")
+        if name_param == "JannikSinner":
+            return fixture("charting_player_sinner.html")          # a page of the new layout
         self._not_found("charting page")
 
     def fetch_report(self, slug):
         self.calls.append(("report", slug))
-        pages = {"atpRankings": "report_atp_rankings.html", "wta_elo_ratings": "report_wta_elo_ratings.html",
-                 "h2hMatrix": "report_h2h_matrix.html"}
+        pages = {"atpRankings": "report_atp_rankings.html", "h2hMatrix": "report_h2h_matrix.html"}
         if slug in pages:
             return fixture(pages[slug])
         self._not_found("report")
+
+    def fetch_elo(self, tour, page=1):
+        self.calls.append(("elo", tour, page))
+        if tour == "wta" and page == 1:
+            return fixture("elo_wta_page_1.html")
+        if tour == "atp" and page >= 16:
+            return fixture("elo_atp_page_99.html")          # the site's last page, for 16 and any page past it
+        self._not_found("elo page")
 
     def fetch_home(self):
         self.calls.append(("home",))
@@ -126,6 +137,8 @@ class Site:
         self.calls.append(("forecast", slug))
         if slug == "2026WTAAngers125":
             return fixture("forecast_wta_angers.html")
+        if slug == "2026M15Antalya":
+            return fixture("forecast_m15_antalya.html")
         self._not_found("forecast")
 
     def fetch_charting_index(self):
@@ -222,6 +235,56 @@ def test_player_profile_of_a_woman_by_number(site):
         api.player_profile(player="999999/NoSuchPlayer")
 
 
+def _by_number(site, monkeypatch, fetcher, number, page):
+    """The site since 2026-12-23: a /cgi-bin/ player page is found by its number alone, so
+    `number` opens `page` (another player's) on the men's page whatever name follows it."""
+    real = getattr(site, fetcher)
+
+    def answer(ref, *args, **kwargs):
+        women = kwargs.get("women") or (args and args[0] is True)
+        tour = kwargs.get("tour") or (args[1] if len(args) > 1 else None)
+        if ref.startswith(number + "/") and not women and tour in (None, "atp"):
+            site.calls.append((fetcher, ref))
+            return fixture(page)
+        return real(ref, *args, **kwargs)
+    monkeypatch.setattr(api.fetch, fetcher, answer)
+
+
+def test_player_profile_a_mans_page_under_her_number(site, monkeypatch):
+    _by_number(site, monkeypatch, "fetch_player", "216347", "player_alcaraz.html")
+    answer = api.player_profile(player="216347/IgaSwiatek")
+    assert answer["name"] == "Iga Swiatek" and answer["id"] == "216347/IgaSwiatek"
+    assert [c[0] for c in site.calls] == ["fetch_player", "wplayer"]          # the man's page, then hers
+
+
+def test_player_profile_a_number_with_another_name(site, monkeypatch):
+    _by_number(site, monkeypatch, "fetch_player", "207989", "player_alcaraz.html")
+    with pytest.raises(fetch.TennisAbstractNotFound):
+        api.player_profile(player="207989/RafaelNadal")                      # Alcaraz's number: not Nadal
+    assert api.player_profile(player="207989/Carlos-Alcaraz")["name"] == "Carlos Alcaraz"
+
+
+def test_player_matches_a_mans_classic_page_under_her_number(site, monkeypatch):
+    _by_number(site, monkeypatch, "fetch_player_classic", "216347", "classic_alcaraz.html")
+    answer = api.player_matches(player="216347/IgaSwiatek")                  # the search places nobody here
+    assert answer["player"]["name"] == "Iga Swiatek" and answer["player"]["tour"] == "wta"
+    assert [c for c in site.calls if c[0] in ("fetch_player_classic", "classic")] == [
+        ("fetch_player_classic", "216347/IgaSwiatek"), ("classic", "IgaSwiatek")]
+
+
+def test_match_stats_no_matches_on_the_mens_page(site, monkeypatch):
+    _by_number(site, monkeypatch, "fetch_player_more", "214544", "stat_table_no_matches.html")
+    with pytest.raises(fetch.TennisAbstractNotFound):
+        api.player_match_stats(player="214544/ArynaSabalenka", table="serve-speed")     # not an upstream failure
+
+
+def test_match_stats_a_mans_table_under_her_number(site, monkeypatch):
+    _by_number(site, monkeypatch, "fetch_player_more", "207989", "stat_table_alcaraz_serve_speed.html")
+    with pytest.raises(fetch.TennisAbstractNotFound):
+        api.player_match_stats(player="207989/IgaSwiatek", table="serve-speed")
+    assert [c[-1] for c in site.calls if c[0] in ("fetch_player_more", "more")] == ["207989/IgaSwiatek", "wta"]
+
+
 # ---- players/matches ------------------------------------------------------------------------
 
 def test_player_matches_of_a_man(site):
@@ -232,11 +295,11 @@ def test_player_matches_of_a_man(site):
     assert list(answer["player"])[:5] == ["id", "name", "tour", "country", "link"]
     assert "name_param" not in answer["player"] and "has_career_file" not in answer["player"]
     assert len(answer["matches"]) == PAGE_SIZE
-    assert answer["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 5, "total_count": 494}
+    assert answer["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 5, "total_count": 479}
     assert answer["matches"][0]["date"] == "2026-11-24"
     assert kinds(site) == ["search", "classic"]
     last = api.player_matches(player="CarlosAlcaraz", page=5)
-    assert len(last["matches"]) == 94 and last["matches"][-1]["date"] == "2018-02-12"
+    assert len(last["matches"]) == 79 and last["matches"][-1]["date"] == "2018-02-12"
     assert api.player_matches(player="CarlosAlcaraz", page=6)["matches"] == []
     assert kinds(site) == ["search", "classic"]             # every page is cut from the one cached list
 
@@ -277,6 +340,7 @@ def test_player_matches_of_a_woman_through_her_classic_page(site):
      lambda m: (m["surface"], m["level"], m["result"]) == ("Hard", "G", "W")),
 ])
 def test_player_matches_filters(site, filters, check):
+    # ("hard" keeps the indoor hard courts: the site's "IHard" rows are "Hard")
     answer = api.player_matches(player="CarlosAlcaraz", **filters)
     every = api.player_matches(player="CarlosAlcaraz", page=1)["pagination"]["total_count"]
     assert answer["matches"] and all(check(m) for m in answer["matches"])
@@ -342,6 +406,11 @@ def test_player_charting(site):
     assert "player" not in kinds(site) and "classic" not in kinds(site)                # no rate-limited page
 
 
+def test_player_charting_new_layout(site):
+    answer = api.player_charting(player="JannikSinner")
+    assert answer["name"] == "Jannik Sinner" and answer["charted_matches"] == 350 and answer["serve"]
+
+
 def test_player_charting_not_found(site):
     with pytest.raises(fetch.TennisAbstractNotFound) as caught:
         api.player_charting(player="AlbertAlcarazIvorra")
@@ -352,27 +421,40 @@ def test_player_charting_not_found(site):
 
 def test_rankings_official(site):
     first = api.rankings_official(tour="atp", page=1)
-    assert first["tour"] == "atp" and first["last_update"] == "2026-11-30"
+    assert first["tour"] == "atp" and first["last_update"] == "2026-12-14"
     assert first["link"] == SITE + "/reports/atpRankings.html"
     assert len(first["rankings"]) == PAGE_SIZE and first["rankings"][0]["rank"] == 1
-    assert first["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 24, "total_count": 2323}
-    assert api.rankings_official(tour="atp", page=24)["rankings"][-1]["name"] == "Zach Stephens"
+    assert first["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 24, "total_count": 2340}
+    assert api.rankings_official(tour="atp", page=24)["rankings"][-1]["name"] == "Jan Werblinski"
     assert api.rankings_official(tour="atp", page=25)["rankings"] == []
     assert kinds(site) == ["report"]
 
 
 def test_rankings_elo(site):
-    answer = api.rankings_elo(tour="wta", page=5)
-    assert len(answer["rankings"]) == 98 and answer["pagination"]["total_count"] == 498
-    assert answer["link"] == SITE + "/reports/wta_elo_ratings.html"
-    assert answer["rankings"][0]["elo_rank"] == 401
+    # one page of the site per page of the API (both 100 players)
+    answer = api.rankings_elo(tour="wta", page=1)
+    assert len(answer["rankings"]) == PAGE_SIZE and answer["rankings"][0]["name"] == "Elena Rybakina"
+    assert answer["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 14, "total_count": 1324}
+    assert answer["link"] == SITE + "/cgi-bin/elo-ratings.cgi?t=wta&v=elo"
+    assert answer["last_update"] == "2026-12-21"
+    assert site.calls == [("elo", "wta", 1)]
+    api.rankings_elo(tour="wta", page=1)
+    assert site.calls == [("elo", "wta", 1)]                     # each page is cached on its own
+
+
+def test_rankings_elo_last_page_and_past_it(site):
+    last = api.rankings_elo(tour="atp", page=16)
+    assert len(last["rankings"]) == 99 and last["rankings"][0]["elo_rank"] == 1501
+    assert last["pagination"] == {"page": 16, "items_per_page": PAGE_SIZE, "total_pages": 16, "total_count": 1599}
+    past = api.rankings_elo(tour="atp", page=17)                # the site answers its last page again
+    assert past["rankings"] == [] and past["pagination"]["total_count"] == 1599
 
 
 def test_reports_list_and_details(site):
     listed = api.reports_list()
-    assert listed["count"] == 47 and listed["reports"][0]["id"] == "wta_elo_ratings"
+    assert listed["count"] == 43 and listed["reports"][0]["id"] == "wtaRankings"
     report = api.report_details(report="h2hMatrix")
-    assert report["id"] == "h2hMatrix" and report["tables"][0]["cells"]
+    assert report["id"] == "h2hMatrix" and len(report["tables"][0]["rows"]) == 15
     with pytest.raises(fetch.TennisAbstractNotFound):
         api.report_details(report="nope")
 
@@ -381,7 +463,7 @@ def test_reports_list_and_details(site):
 
 def test_tournaments_list(site):
     answer = api.tournaments_list(tour="atp", year=2026)
-    assert answer["tour"] == "atp" and answer["year"] == 2026 and answer["count"] == 712     # each major once
+    assert answer["tour"] == "atp" and answer["year"] == 2026 and answer["count"] == 948     # each major once
     assert answer["link"] == SITE + "/cgi-bin/season.cgi?y=2026"
     assert answer["tournaments"][0]["name"] == "Australian Open"
     with pytest.raises(fetch.TennisAbstractNotFound):
@@ -410,9 +492,12 @@ def test_tournament_results_not_found(site):
 
 def test_tournaments_current_and_forecast(site):
     current = api.tournaments_current()
-    assert current["count"] == 8 and current["tournaments"][0]["id"] == "2026WTAAngers125"
-    forecast = api.tournament_forecast(tournament=current["tournaments"][0]["id"])
-    assert forecast["name"] == "2026 WTA Angers 125" and forecast["upcoming_matches"]
+    assert current["count"] == 6 and current["tournaments"][0]["id"] == "2026W35Pune"
+    men = next(t for t in current["tournaments"] if t["id"] == "2026M15Antalya")
+    forecast = api.tournament_forecast(tournament=men["id"])
+    assert forecast["name"] == "2026 M15 Antalya" and forecast["tour"] == "atp" and forecast["upcoming_matches"]
+    finished = api.tournament_forecast(tournament="2026WTAAngers125")      # a page of the 12-05 layout
+    assert finished["name"] == "2026 WTA Angers 125" and finished["results"]
     with pytest.raises(fetch.TennisAbstractNotFound):
         api.tournament_forecast(tournament="2026ATPNowhere")
 
@@ -422,10 +507,10 @@ def test_tournaments_current_and_forecast(site):
 def test_charted_matches_list(site):
     answer = api.charted_matches_list()
     assert len(answer["matches"]) == PAGE_SIZE
-    assert answer["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 187,
-                                    "total_count": 18658}
-    assert api.charted_matches_list(page=187)["matches"][-1]["id"] == "19590704-M-Wimbledon-F-Rod_Laver-Alex_Olmedo"
-    assert api.charted_matches_list(page=188)["matches"] == []
+    assert answer["pagination"] == {"page": 1, "items_per_page": PAGE_SIZE, "total_pages": 188,
+                                    "total_count": 18786}
+    assert api.charted_matches_list(page=188)["matches"][-1]["id"] == "19590704-M-Wimbledon-F-Rod_Laver-Alex_Olmedo"
+    assert api.charted_matches_list(page=189)["matches"] == []
     assert kinds(site) == ["charting_index"]                 # the list is read once for every page and filter
 
 
@@ -441,7 +526,7 @@ def test_charted_matches_list(site):
 def test_charted_matches_list_filters(site, filters, check):
     answer = api.charted_matches_list(**filters)
     assert answer["matches"] and all(check(m) for m in answer["matches"])
-    assert 0 < answer["pagination"]["total_count"] < 18658
+    assert 0 < answer["pagination"]["total_count"] < 18786
 
 
 def test_charted_matches_list_no_match(site):
@@ -471,3 +556,64 @@ def test_charted_match_details_and_points(site):
 def test_charted_match_not_found(site):
     with pytest.raises(fetch.TennisAbstractNotFound):
         api.charted_match_details(match="20250126-M-Nowhere-F-A-B")
+
+
+# ---- a page the parsers cannot read is an upstream failure ------------------------------------
+
+# What the site would answer with HTTP 200 if it changed its layout again (it did on 2026-12-23:
+# the API then answered /rankings/elo with an empty list and /players/profile with a 404).
+_UNKNOWN_LAYOUT = "<!DOCTYPE html><html><head><title>Tennis Abstract</title></head><body><main>" \
+                  "<p>Something new</p></main></body></html>"
+
+
+@pytest.mark.parametrize("fetcher,call", [
+    ("fetch_player", lambda: api.player_profile(player="CarlosAlcaraz")),
+    ("fetch_player_classic", lambda: api.player_matches(player="CarlosAlcaraz")),
+    ("fetch_match_file", lambda: api.player_matches(player="IgaSwiatek")),
+    ("fetch_player_more", lambda: api.player_match_stats(player="CarlosAlcaraz", table="serve-speed")),
+    ("fetch_charting_player", lambda: api.player_charting(player="CarlosAlcaraz")),
+    ("fetch_report", lambda: api.rankings_official(tour="atp", page=1)),
+    ("fetch_elo", lambda: api.rankings_elo(tour="wta", page=1)),
+    ("fetch_home", lambda: api.reports_list()),
+    ("fetch_report", lambda: api.report_details(report="h2hMatrix")),
+    ("fetch_season", lambda: api.tournaments_list(tour="atp", year=2026)),
+    ("fetch_tournament", lambda: api.tournament_results(tournament="2026-0352/x", tour="atp")),
+    ("fetch_home", lambda: api.tournaments_current()),
+    ("fetch_forecast", lambda: api.tournament_forecast(tournament="2026M15Antalya")),
+    ("fetch_charting_index", lambda: api.charted_matches_list()),
+    ("fetch_charted_match", lambda: api.charted_match_details(match=MATCH)),
+])
+def test_a_page_in_an_unknown_layout_is_an_upstream_failure(site, monkeypatch, fetcher, call):
+    real = getattr(site, fetcher)
+
+    def unknown(*args, **kwargs):
+        real(*args, **kwargs)                                # the call is still recorded
+        return _UNKNOWN_LAYOUT
+    monkeypatch.setattr(api.fetch, fetcher, unknown)
+    if fetcher == "fetch_home":
+        monkeypatch.setattr(api.fetch, "fetch_navbar", lambda: "")
+    with pytest.raises(fetch.TennisAbstractUpstreamError) as caught:
+        call()
+    assert not isinstance(caught.value, fetch.TennisAbstractNotFound)
+    assert "layout this API does not read" in str(caught.value)
+
+
+def test_an_unknown_layout_for_a_woman_found_by_search(site, monkeypatch):
+    site.swiatek_search = [{"name": "Iga Swiatek", "tour": "W",
+                            "url": SITE + "/cgi-bin/wplayer.cgi?p=216347/IgaSwiatek"}]
+    monkeypatch.setattr(api.fetch, "fetch_match_file", lambda name_param, career=False: "var x = 1;")
+    with pytest.raises(fetch.TennisAbstractUpstreamError):
+        api.player_matches(player="IgaSwiatek")
+
+
+def test_real_not_found_answers_stay_not_found(site):
+    # the site's own 404s (fetch raises TennisAbstractNotFound) are still 404s
+    for call in (lambda: api.player_profile(player="NoSuchPlayer"),
+                 lambda: api.player_match_stats(player="CarlosAlcaraz", table="mcp-rally"),
+                 lambda: api.player_charting(player="AlbertAlcarazIvorra"),
+                 lambda: api.tournament_results(tournament="2026-9999/x", tour=None),
+                 lambda: api.tournament_forecast(tournament="2026ATPNowhere"),
+                 lambda: api.charted_match_details(match="20250126-M-Nowhere-F-A-B"),
+                 lambda: api.report_details(report="nope")):
+        with pytest.raises(fetch.TennisAbstractNotFound):
+            call()

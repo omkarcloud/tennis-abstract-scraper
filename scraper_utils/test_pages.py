@@ -1,4 +1,5 @@
 """pages.assigned_json and sessions.chrome_user_agent."""
+import json
 import re
 
 from scraper_utils import pages, sessions
@@ -78,3 +79,44 @@ def test_inertia_page_is_none_without_the_attribute_or_for_junk():
     assert pages.inertia_page("<html>plain</html>") is None
     assert pages.inertia_page('<div id="app" data-page="not json"></div>') is None
     assert pages.inertia_page('<div id="app" data-page="[1,2]"></div>') is None          # a list is not a page object
+
+
+def test_assigned_json_any_skips_an_assignment_that_is_not_json():
+    html = '<script>w.cfg.product = {\n id: 5,\n};</script><script>w.cfg.product = {"id": 5, "name": "A"};</script>'
+    assert pages.assigned_json(html, "w.cfg.product") is None                   # the first place is a JavaScript literal
+    assert pages.assigned_json_any(html, "w.cfg.product") == {"id": 5, "name": "A"}
+    assert pages.assigned_json_any(html, "w.cfg.other") is None
+    assert pages.assigned_json_any(None, "x") is None
+
+
+def test_assigned_js_string_json_reads_json_inside_a_string_literal():
+    html = ("<script>w.stock = '[{\"id\":1,\"text\":\"it\\'s \\\\\"new\\\\\" \\u00a35\"}]';"
+            "w.state=JSON.parse('{\"a\":{\"b\":[1,2]},\"c\":\"caf\\xe9\"}');"
+            'w.dq = "{\\"k\\": true}";</script>')
+    assert pages.assigned_js_string_json(html, "w.stock") == [{"id": 1, "text": 'it\'s "new" \u00a35'}]
+    assert pages.assigned_js_string_json(html, "w.state") == {"a": {"b": [1, 2]}, "c": "caf\u00e9"}
+    assert pages.assigned_js_string_json(html, "w.dq") == {"k": True}
+    # a character beyond U+FFFF, written as its two halves, is one character (and writes as UTF-8)
+    emoji = pages.assigned_js_string_json("<script>w.e = '{\"a\":\"hi \\ud83d\\ude00\",\"b\":\"\\u{1F600}\"}';</script>", "w.e")
+    assert emoji == {"a": "hi \U0001F600", "b": "\U0001F600"} and json.dumps(emoji, ensure_ascii=False).encode("utf-8")
+
+
+def test_assigned_js_string_json_is_none_for_no_assignment_or_junk():
+    assert pages.assigned_js_string_json(None, "w.x") is None
+    assert pages.assigned_js_string_json("<script>w.x = 'not json';</script>", "w.x") is None
+    assert pages.assigned_js_string_json("<script>w.x = '[1,2</script>", "w.x") is None        # the literal does not end
+    assert pages.assigned_js_string_json("<script>w.y = '[1]';</script>", "w.x") is None
+
+
+def test_next_data_reads_the_object_of_the_next_data_script():
+    html = ('<html><body><div id="__next"></div><script id="__NEXT_DATA__" type="application/json" nonce="x">'
+            '{"props":{"pageProps":{"a":[1,2]}},"page":"/p","buildId":"b1"}</script></body></html>')
+    assert pages.next_data(html) == {"props": {"pageProps": {"a": [1, 2]}}, "page": "/p", "buildId": "b1"}
+    assert pages.next_data("<script type='application/json' id='__NEXT_DATA__'>{\"k\": 1}</script>") == {"k": 1}
+
+
+def test_next_data_is_none_without_the_script_or_for_junk():
+    assert pages.next_data(None) is None
+    assert pages.next_data("<html><script>var a = 1;</script></html>") is None
+    assert pages.next_data('<script id="__NEXT_DATA__" type="application/json">{"a": </script>') is None
+    assert pages.next_data('<script id="__NEXT_DATA__" type="application/json">[1, 2]</script>') is None

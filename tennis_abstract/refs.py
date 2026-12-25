@@ -246,6 +246,11 @@ def report_link(slug):
     return f"{SITE}/reports/{slug}.html"
 
 
+def elo_link(tour):
+    """The Elo ratings of a tour (a /cgi-bin/ page since 2026-12-23)."""
+    return f"{SITE}/cgi-bin/elo-ratings.cgi?t={tour}&v=elo"
+
+
 def forecast_link(slug):
     return f"{SITE}/current/{quote(slug, safe='()')}.html"
 

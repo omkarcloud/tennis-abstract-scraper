@@ -76,7 +76,8 @@ STAT_TABLES = ("winners-errors", "serve-speed", "pbp-points", "pbp-games", "pbp-
 PLAYER_TABLES = (
     "recent-results", "tour-results", "tour-years", "chall-years", "recent-finals", "titles-finals",
     "year-end-rankings", "recent-events", "career-splits", "last52-splits", "career-splits-chall",
-    "last52-splits-chall", "doubles", "mixed-doubles", "head-to-heads") + STAT_TABLES
+    "last52-splits-chall", "doubles", "mixed-doubles", "head-to-heads") + STAT_TABLES + (
+    "elo-odds", "injuries")      # added by the site's layout of 2026-12-23
 
 # The script strings of a charting page -> the section they fill.
 MATCH_SECTIONS = (("overview", "overview"), ("serve", "serve"), ("serveNeut", "serve_influence"),
@@ -281,10 +282,16 @@ def _side_stats(row, prefix):
     return dict(zip(names, values))
 
 
+_INDOOR_RE = re.compile(r"^I(?=[A-Z][a-z])")
+
+
 def match_of(values, tour="atp"):
     """One row of `matchmx` -> a match of the player the page is about.
-    `date` is the day the tournament began (the site keeps no match day)."""
+    `date` is the day the tournament began (the site keeps no match day).
+    The site writes an indoor court's surface with an "I" before it ("IHard",
+    since 2026-12-23); `surface` is the surface's own name either way."""
     row = dict(zip(MATCH_COLUMNS, ("" if v is None else str(v).strip() for v in values)))
+    row["surf"] = _INDOOR_RE.sub("", row.get("surf") or "")
     if not row.get("date") and not row.get("tourn"):
         return None
     match_id = row.get("matchid") or None
@@ -421,15 +428,32 @@ def _heading(doc, table_id):
     return title or None
 
 
+def _has_class(node, name):
+    return name in (node.get("class") or "").split()
+
+
+def _of_class(root, tag, name):
+    """The `tag` elements under root whose class list holds `name`."""
+    return root.xpath(f'.//{tag}[contains(concat(" ", normalize-space(@class), " "), " {name} ")]')
+
+
 def _note(table):
-    """The small print set right before a table (not the hover hint)."""
-    previous = table.getprevious()
-    note = None
+    """The small print set right before a table (not the hover hint): an
+    <i> or a <p class="ta-note"> before the table's scroll box."""
+    anchor = table
     parent = table.getparent()
-    if previous is not None and previous.tag == "i":
+    if parent is not None and _has_class(parent, "ta-scroll") and table.getprevious() is None:
+        anchor = parent
+    previous = anchor.getprevious()
+    if previous is None or not (previous.tag == "i" or (previous.tag == "p" and _has_class(previous, "ta-note"))):
+        return None
+    if previous.tag == "p":
+        # the hover hint sits in its own <span class="ta-hide-sm">; the rest is the note
+        parts = [previous.text or ""] + [("" if _has_class(c, "ta-hide-sm") else c.text_content()) + (c.tail or "")
+                                         for c in previous]
+        note = text_of("".join(parts))
+    else:
         note = text_of(previous)
-    elif previous is None and parent is not None and parent.tag == "i":
-        note = text_of(parent.text or "")
     return None if not note or note.startswith(_HINT) else note
 
 
@@ -449,19 +473,32 @@ def _player_table(doc, table):
     return parse_table(table, title=_heading(doc, table_id), note=_note(table), hooks=hooks)
 
 
+def _player_box(doc):
+    """The header block of a player page or a stat-table page (the site's
+    layout since 2026-12-23: <section class="ta-player">) and its <h1>."""
+    box = _first(_of_class(doc, "section", "ta-player"))
+    heading = _first(box.xpath(".//h1")) if box is not None else None
+    return box, heading
+
+
+def _name_country(heading):
+    """"Carlos Alcaraz [ESP]" of a header's <h1> -> ("Carlos Alcaraz", "ESP")."""
+    title = text_of(heading)
+    country = tables._COUNTRY_RE.search(title)
+    return tables._COUNTRY_RE.sub("", title).strip() or None, country.group(1) if country else None
+
+
 def _bio(doc):
     """The player page's header block -> the profile lines it prints. It
     prints no doubles rank, not even for a doubles No. 1 (Rajeev Ram,
     2026-12-07): only the year-end table has doubles ranks."""
-    bio = _by_id(doc, "bio")
-    heading = _first(bio.xpath(".//h1")) if bio is not None else None
+    box, heading = _player_box(doc)
     if heading is None:
         return None
-    title = text_of(heading)
-    country = tables._COUNTRY_RE.search(title)
+    name, country = _name_country(heading)
     info = {
-        "name": tables._COUNTRY_RE.sub("", title).strip() or None,
-        "country": country.group(1) if country else None,
+        "name": name,
+        "country": country,
         "birth_date": None, "age": None, "death_date": None, "plays": None, "backhand": None,
         "current_rank": None, "peak_rank": None, "peak_rank_date": None,
         "elo_rank": None, "elo_rating": None,
@@ -469,19 +506,22 @@ def _bio(doc):
         "photo_link": None, "photo_credit": None, "photo_credit_link": None,
         "other_lines": [],
     }
-    for anchor in bio.iter("a"):
+    for anchor in box.xpath('.//div[contains(@class, "ta-player-links")]//a'):
         href = anchor.get("href") or ""
         if "twitter.com/" in href or "//x.com/" in href:
             info["twitter"] = text_of(anchor).lstrip("@") or None
             info["twitter_link"] = href
         elif "wikipedia.org/wiki/" in href and "User:" not in href and text_of(anchor) == "Wikipedia":
             info["wikipedia_link"] = href
-    photo = _first(bio.xpath(".//img[@src]"))
+    photo = _first(box.xpath(".//figure//img[@src]"))
     if photo is not None:
         info["photo_link"] = refs.absolute(photo.get("src"))
-    for cell in bio.iter("td"):
-        if cell.xpath(".//table") or cell.xpath(".//h1"):
-            continue
+    caption = _first(box.xpath(".//figure//figcaption"))
+    if caption is not None:
+        credit = _first(caption.xpath(".//a"))
+        info["photo_credit"] = text_of(caption).partition(":")[2].strip() or None
+        info["photo_credit_link"] = credit.get("href") if credit is not None else None
+    for cell in box.xpath('.//div[contains(@class, "ta-player-facts")]/*'):
         line = text_of(cell)
         if not line:
             continue
@@ -509,15 +549,12 @@ def _bio(doc):
             rating = re.search(r"rating:\s*(\d+)", value)
             info["elo_rank"] = lead
             info["elo_rating"] = int(rating.group(1)) if rating else None
-        elif label == "photo":
-            credit = _first(cell.xpath(".//a"))
-            info["photo_credit"] = value or None
-            info["photo_credit_link"] = credit.get("href") if credit is not None else None
-        elif label == "profile" or line.startswith("@"):
-            continue
         else:
             info["other_lines"].append(line)
     return info
+
+
+_BLOCK_TAGS = {"p", "div", "ul", "ol", "li", "br", "dl", "dt", "dd", "section", "h3", "h4", "blockquote"}
 
 
 def _text_sections(doc, known):
@@ -537,10 +574,12 @@ def _text_sections(doc, known):
                 href = anchor.get("href")
                 if href and not href.startswith("#") and text_of(anchor):
                     links.append({"text": text_of(anchor), "link": refs.absolute(href)})
-            texts.append(node.text_content())
+            # a link inside a sentence keeps the sentence's own spacing; a block stands apart
+            content = node.text_content()
+            texts.append(f" {content} " if node.tag in _BLOCK_TAGS else content)
             texts.append(node.tail or "")
             node = node.getnext()
-        text = text_of(" ".join(texts))
+        text = text_of("".join(texts))
         if text:
             sections.append({"id": section_id[:-2], "title": text_of(heading.text or "") or None,
                              "text": text, "links": links})
@@ -596,24 +635,32 @@ def stat_table_ref(html):
 
 
 def parse_player_more(html):
-    """A stat-table page (player-more.cgi) -> {"player", "table"}; None when
-    the page carries no table (unknown table, or the other tour's player)."""
-    fragment = js_string(html, "player_frag")
-    if not fragment or "<table" not in fragment:
+    """A stat-table page (player-more.cgi) -> {"player": {"name", "country",
+    "tour", "name_param"}, "table"}. `table` is None when the page has the
+    table's section and no table: the site's "No matches found." (the men's
+    page under a woman's number, 2026-12-25). None when the page has no player
+    header or no table section at all: the site answers HTTP 404 for an unknown
+    table, so that is a page this reader does not know."""
+    doc = _doc(html)
+    box, heading = _player_box(doc)
+    if heading is None:
         return None
-    root = LH.fragment_fromstring(fragment, create_parent="div")
-    table = _first(_data_tables(root))
-    if table is None:
+    table = _first(_data_tables(doc))
+    parsed = _player_table(doc, table) if table is not None else None
+    if parsed is None and not doc.xpath('//section//h2[substring(@id, string-length(@id) - 1) = "-h"]'):
         return None
-    parsed = _player_table(root, table)
-    if parsed is None:
-        return None
-    return {"player": parse_player_vars(html), "table": parsed}
+    name, country = _name_country(heading)
+    canonical = _first(doc.xpath('//link[@rel="canonical"]/@href')) or ""
+    own = _first(box.xpath('.//a[contains(@href, "player.cgi?p=")]/@href'))
+    return {"player": {"name": name, "country": country,
+                       "tour": "wta" if "wplayer-more.cgi" in canonical else "atp",
+                       "name_param": refs.player_name_param(refs.player_ref_of_link(own) or "") if own else None},
+            "table": parsed}
 
 
 # ---- charting pages ----------------------------------------------------------------------
 
-_SIDE_LABEL_RE = re.compile(r"^([A-Z]{2,4}): W-+%$")
+_SIDE_LABEL_RE = re.compile(r"^([A-Z]{2,4}): W(?:-+|\s+)%$")     # "JS: W---%", since 2026-12-23 "JS: W %"
 
 
 def _named_sides(result, sides):
@@ -647,20 +694,35 @@ def _table_title(title, initials=False):
     return " ".join(w if initials and i == 0 else w.capitalize() for i, w in enumerate(words))
 
 
-def _script_tables(html, name, sides=("player", "opponent"), initials=False):
-    """The tables a charting page keeps in the script string `name` ->
-    [{"title", "note", "columns", "rows"}]; [] when the page has no such
-    string. A table's title is its first header cell; the glossary under the
-    tables is each table's note."""
+def _charting_block(html, doc, name):
+    """(the element holding a charting section's tables, its glossary) ->
+    from the script string `name` (the layout before 2026-12-23) or the
+    page's <section id="v-<name>"> (pages rebuilt since); (None, None) when
+    the page has neither."""
     source = js_string(html, name)
-    if not source or "<table" not in source:
+    if source and "<table" in source:
+        root = LH.fragment_fromstring(source, create_parent="div")
+        note = text_of(" ".join(pre.text_content() for pre in root.iter("pre"))) or None
+        if note is None:
+            loose = text_of(re.sub(r"<table.*?</table>", " ", source, flags=re.S | re.I).replace("<br/>", "; "))
+            note = text_of(LH.fromstring(f"<div>{loose}</div>")) if loose else None
+            note = note.strip("; ") if note else None
+        return root, note
+    section = _by_id(doc, f"v-{name}") if doc is not None else None
+    if section is None or not section.xpath(".//table"):
+        return None, None
+    glossary = [text_of(_prose(node)) for node in _of_class(section, "*", "mcp-ex")]
+    return section, " ".join(g for g in glossary if g) or None
+
+
+def _script_tables(html, name, sides=("player", "opponent"), initials=False, doc=None):
+    """The tables of a charting page's section `name` -> [{"title",
+    "note", "columns", "rows"}]; [] when the page has no such section. A
+    table's title is its first header cell; the glossary under the tables is
+    each table's note."""
+    root, note = _charting_block(html, doc, name)
+    if root is None:
         return []
-    root = LH.fragment_fromstring(source, create_parent="div")
-    note = text_of(" ".join(pre.text_content() for pre in root.iter("pre"))) or None
-    if note is None:
-        loose = text_of(re.sub(r"<table.*?</table>", " ", source, flags=re.S | re.I).replace("<br/>", "; "))
-        note = text_of(LH.fromstring(f"<div>{loose}</div>")) if loose else None
-        note = note.strip("; ") if note else None
     parsed = []
     for table in root.iter("table"):
         header = tables._header_cells(table)
@@ -675,12 +737,21 @@ def _script_tables(html, name, sides=("player", "opponent"), initials=False):
     return parsed
 
 
+def _charting_heading(doc):
+    """The heading of a charting page: the intro's <h1> since 2026-12-23,
+    the page's first <h2> before."""
+    return _first(doc.xpath('//div[contains(@class, "mcp-intro")]/h1') or doc.xpath("//h2"))
+
+
 def parse_charting_player(html):
     """A player's Match Charting Project page -> the counts in its
     introduction, the contributors and every stat section. None when the page
-    has no heading."""
+    has no heading. The pages are rebuilt in the site's new layout one by one
+    (2026-12-25: Sinner's and Swiatek's were, Alcaraz's was not); both are
+    read. The new layout's overview charts (the player against the tour
+    average) are not returned: `overview` is a match page's section."""
     doc = _doc(html)
-    heading = _first(doc.xpath("//h2"))
+    heading = _charting_heading(doc)
     anchor = _first(heading.xpath(".//a")) if heading is not None else None
     if anchor is None:
         return None
@@ -695,8 +766,10 @@ def parse_charting_player(html):
         for name, count in re.findall(r"<b>(.*?)</b>(?:\s*\(x(\d+)\))?", block.group(1)):
             contributors.append({"name": text_of(LH.fromstring(f"<i>{name}</i>")), "matches": int(count) if count else 1})
     link = refs.absolute(anchor.get("href"))
-    sections = {key: _script_tables(html, name) or None for name, key in MATCH_SECTIONS if name != "serveNeut"}
-    sections.update({key: _script_tables(html, f"{name}1") or None for name, key in PLAYER_SECTIONS})
+    sections = {key: _script_tables(html, name, doc=doc) or None for name, key in MATCH_SECTIONS
+                if name not in ("serveNeut", "overview")}
+    sections = {"overview": None, **sections}
+    sections.update({key: _script_tables(html, f"{name}1", doc=doc) or None for name, key in PLAYER_SECTIONS})
     return {
         "name": text_of(anchor),
         "tour": refs.tour_of_link(link),
@@ -738,7 +811,7 @@ def parse_charted_match(html, match_id=None):
     her five stat sections, the match-wide sections, and the point-by-point
     log (`points`). None when the page has no match heading."""
     doc = _doc(html)
-    heading = _first(doc.xpath("//h2"))
+    heading = _charting_heading(doc)
     if heading is None or " vs " not in text_of(heading):
         return None
     title = text_of(heading)
@@ -746,7 +819,8 @@ def parse_charted_match(html, match_id=None):
     anchors = heading.xpath(".//a")
     names = [found.group(4), found.group(5)] if found else [text_of(a) for a in anchors]
     links = {text_of(a): refs.absolute(a.get("href")) for a in anchors}
-    summary = text_of(_first(heading.xpath("following::b[1]")))
+    result_line = _first(_of_class(doc, "p", "mcp-result"))      # the layout since 2026-12-23
+    summary = text_of(result_line if result_line is not None else _first(heading.xpath("following::b[1]")))
     winner = score = None
     decided = re.match(r"^(.+?) d\. (.+)$", summary)
     if decided:
@@ -759,7 +833,7 @@ def parse_charted_match(html, match_id=None):
     for index, name in enumerate(names[:2], 1):
         link = links.get(name)
         player = {"name": name, "link": link, "is_winner": (name == winner) if winner else None}
-        player.update({key: _script_tables(html, f"{var}{index}", initials=True) or None
+        player.update({key: _script_tables(html, f"{var}{index}", initials=True, doc=doc) or None
                        for var, key in PLAYER_SECTIONS})
         players.append(player)
     tour = refs.TOUR_OF_LETTER.get(id_parts.group(2)) if id_parts else refs.tour_of_link(
@@ -777,18 +851,18 @@ def parse_charted_match(html, match_id=None):
         "charted_by": text_of(LH.fromstring(f"<i>{charted_by.group(1)}</i>")) if charted_by else None,
         "link": refs.match_link(match_id) if match_id else None,
         "players": players,
-        **{key: _script_tables(html, var, sides=("player_1", "player_2")) or None for var, key in MATCH_SECTIONS},
-        "points": _point_log(html),
+        **{key: _script_tables(html, var, sides=("player_1", "player_2"), doc=doc) or None
+           for var, key in MATCH_SECTIONS},
+        "points": _point_log(html, doc),
     }
 
 
-def _point_log(html):
+def _point_log(html, doc=None):
     """The point-by-point table -> one dict per point, in playing order.
     The scores are as the site prints them, the server's side first."""
-    source = js_string(html, "pointlog")
-    if not source or "<table" not in source:
+    root, _ = _charting_block(html, doc, "pointlog")
+    if root is None:
         return []
-    root = LH.fragment_fromstring(source, create_parent="div")
     points = []
     for row in root.iter("tr"):
         cells = row.xpath("./td")
@@ -836,13 +910,26 @@ def parse_rankings(html):
     return rows, _last_update(html)
 
 
+_MONTH_YEAR_RE = re.compile(r"^([A-Z][a-z]{2}) (\d{4})$")
+
+
+def _year_month(value):
+    """"Apr 2026" -> "2026-04"; anything else as it is."""
+    match = _MONTH_YEAR_RE.match(value) if isinstance(value, str) else None
+    month = tables._MONTHS.get(match.group(1).lower()) if match else None
+    return f"{match.group(2)}-{month:02d}" if month else value
+
+
 def parse_elo(html):
-    """An Elo ratings report -> (rows, last update). A row: the Elo rank,
-    the player, age, the overall and per-surface ratings with their ranks,
-    the peak, the official rank and the log difference, as the report has
-    them."""
+    """One page of the Elo ratings (/cgi-bin/elo-ratings.cgi since
+    2026-12-23: 100 players a page) -> (rows, last update). A row: the Elo
+    rank, the player, age, the overall and per-surface ratings with their
+    ranks, the peak and its month, the official rank and the log difference,
+    as the page has them."""
     doc = _doc(html)
     table = _by_id(doc, "reportable")
+    if table is None:
+        table = _first(_of_class(doc, "table", "rt-table"))
     parsed = parse_table(table) if table is not None else None
     rows = []
     for row in (parsed or {}).get("rows", []):
@@ -851,10 +938,26 @@ def parse_elo(html):
         for key in ("atp_rank", "wta_rank"):
             if key in row:
                 official = row.pop(key)
+        if "peak_month" in row:
+            row["peak_month"] = _year_month(row["peak_month"])
         rest = {k: v for k, v in row.items() if k != "elo_rank" and not k.startswith("column_")}
         rows.append({"elo_rank": row.get("elo_rank"), "name": flat["name"], "link": flat["link"],
                      **rest, "official_rank": official})
     return rows, _last_update(html)
+
+
+_SPAN_RE = re.compile(r"(\d[\d,]*)\s*(?:&ndash;|–|-)\s*(\d[\d,]*)\s+of\s+(\d[\d,]*)")
+
+
+def page_span(html):
+    """The pager line of a paged list ("1–100 of 1599") -> (first row
+    number, last row number, total); None when the page prints none."""
+    doc = _doc(html)
+    for line in _of_class(doc, "span", "ta-muted"):
+        match = _SPAN_RE.search(text_of(line))
+        if match:
+            return tuple(int(group.replace(",", "")) for group in match.groups())
+    return None
 
 
 def _page_title(title):
@@ -863,9 +966,18 @@ def _page_title(title):
     return re.sub(r"^(?:Tennis Abstract:\s*)+", "", title).strip() or None
 
 
+_UPDATED_DAY_RE = re.compile(r"Updated ([A-Z][a-z]{2}) (\d{1,2}), (\d{4})")
+
+
 def _last_update(html):
+    """"Last update: 2026-12-14" (the reports) or "Updated Dec 14, 2026."
+    (the Elo pages) -> "2026-12-14"."""
     match = re.search(r"Last update:\s*(\d{4}-\d{2}-\d{2})", html or "")
-    return match.group(1) if match else None
+    if match:
+        return match.group(1)
+    match = _UPDATED_DAY_RE.search(html or "")
+    month = tables._MONTHS.get(match.group(1).lower()) if match else None
+    return f"{match.group(3)}-{month:02d}-{int(match.group(2)):02d}" if month else None
 
 
 def _plain_rows(table):
@@ -878,6 +990,70 @@ def _plain_rows(table):
     return rows
 
 
+def _prose(node):
+    """A block's words, without those of a form inside it (a year picker) or
+    of a fold's switch (the "Show more" / "Show less" of a <details>)."""
+    parts = [node.text or ""]
+    for child in node:
+        # an HTML comment is no element (its tag is no text) and its words are not the page's
+        if isinstance(child.tag, str) and child.tag not in (
+                "select", "label", "input", "button", "script", "style", "summary"):
+            parts.append(_prose(child))
+        parts.append(child.tail or "")
+    return "".join(parts)
+
+
+def _report_table(table, title, note):
+    """One table of a report: read like all others when it has a header row
+    of more than one column, else as `cells` (a grid of texts); None for a
+    table with neither."""
+    parsed = parse_table(table, title=title, note=note) if tables._header_cells(table) else None
+    if parsed is not None and len(parsed["columns"]) > 1:
+        parsed["cells"] = None
+        return parsed
+    cells = _plain_rows(table)
+    if len(cells) > 1 and max(len(r) for r in cells) > 1:
+        return {"id": table.get("id"), "title": title, "note": None,
+                "columns": None, "rows": None, "totals": None, "cells": cells}
+    return None
+
+
+def _sectioned_report(intro, slug, title):
+    """A report in the site's layout since 2026-12-23: an intro block (<h1>
+    or <b> title, paragraphs, "Last update:" note), then either one table
+    (id "reportable") or tiles, each a <section> with its own <h2> under a
+    grid heading ("Top 10" + "Next Up" -> "Top 10: Next Up")."""
+    main = intro.getparent()
+    report_tables = []
+    for table in main.iter("table"):
+        if table.xpath(".//table"):
+            continue
+        section = _first(table.xpath("ancestor::section[1]"))
+        heading = _first(section.xpath("./h2")) if section is not None else None
+        table_title = text_of(heading.text or "") or None if heading is not None else None
+        grid = _first(table.xpath('ancestor::div[contains(concat(" ", normalize-space(@class), " "), " ta-grid ")][1]'))
+        group = _first(grid.xpath('preceding-sibling::*[1][self::h2]')) if grid is not None else None
+        if group is not None and table_title:
+            table_title = f"{text_of(group)}: {table_title}"
+        notes = [text_of(p) for p in section.xpath('./p[contains(@class, "ta-note")]')] if section is not None else []
+        parsed = _report_table(table, table_title, " ".join(n for n in notes if n) or None)
+        if parsed is None:
+            continue
+        if not parsed["id"] and section is not None and section.get("id"):
+            parsed["id"] = re.sub(r"-h$", "", section.get("id"))
+        report_tables.append(parsed)
+    paragraphs = [text_of(_prose(p)) for p in intro.xpath("./p") if not _has_class(p, "ta-note")]
+    heading = _first(intro.xpath("./h1|./b"))
+    return {
+        "id": slug,
+        "title": _page_title(title) or (text_of(heading) if heading is not None else None),
+        "link": refs.report_link(slug) if slug else None,
+        "last_update": _last_update(text_of(intro)),
+        "description": " ".join(p for p in paragraphs if p) or None,
+        "tables": report_tables,
+    }
+
+
 def parse_report(html, slug=None):
     """Any report page -> its title, introduction, last update and every
     table. A table with a header row is read like all others
@@ -887,6 +1063,9 @@ def parse_report(html, slug=None):
     title = text_of(_first(doc.xpath("//title")))
     if "404" in title and "Not Found" in title:
         return None
+    intro = _first(_of_class(doc, "div", "ta-report-intro") + _of_class(doc, "section", "rt-intro"))
+    if intro is not None:
+        return _sectioned_report(intro, slug, title)
     report_tables = []
     for table in doc.iter("table"):
         if table.get("id") in ("footer", "top") or table.xpath(".//table"):
@@ -1012,24 +1191,43 @@ def parse_report_links(home, menu=None):
 
 # ---- tournaments -------------------------------------------------------------------------
 
+_UPDATED_RE = re.compile(r"Updated:\s*([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) UTC")
+
+
 def _page_header(doc):
     """The header block of a tournament or forecast page -> name, start
-    date, surface, draw size, the "Updated:" stamp and the season link."""
-    box = _by_id(doc, "bio")
-    heading = _first(box.xpath(".//h1")) if box is not None else None
-    if heading is None:
-        return None
-    lines_node = _by_id(doc, "biog")
-    text = ""
-    if lines_node is not None:
-        text = " | ".join(t.strip() for t in lines_node.itertext() if t.strip())
+    date, surface, draw size, the "Updated:" stamp and the season link.
+    Two layouts: <div class="ta-pagehead"> (every tournament page and the
+    forecasts of events in progress since 2026-12-23: the <h1> holds the name
+    and, in a <span class="ta-sub">, the page's kind; the stamp is a note
+    under the upcoming matches) and the earlier <div id="bio"> one (forecast
+    pages of events finished before then)."""
+    box = _first(_of_class(doc, "div", "ta-pagehead"))
+    if box is not None:
+        heading = _first(box.xpath("./h1"))
+        if heading is None:
+            return None
+        name = text_of(heading.text or "")
+        meta = _first(_of_class(box, "div", "ta-meta"))
+        text = " | ".join(text_of(node) for node in meta) if meta is not None else ""
+        updated = _UPDATED_RE.search(" | ".join(text_of(n) for n in _of_class(doc, "p", "ta-note")))
+    else:
+        box = _by_id(doc, "bio")
+        heading = _first(box.xpath(".//h1")) if box is not None else None
+        if heading is None:
+            return None
+        name = text_of(heading)
+        lines_node = _by_id(doc, "biog")
+        text = ""
+        if lines_node is not None:
+            text = " | ".join(t.strip() for t in lines_node.itertext() if t.strip())
+        updated = _UPDATED_RE.search(text)
     surface = re.search(r"Surface:\s*([A-Za-z ]+?)(?:\s*\||$)", text)
     draw = re.search(r"Draw:\s*(\d+)", text)
-    updated = re.search(r"Updated:\s*([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) UTC", text)
     start = long_date(text)
     season = _first(box.xpath('.//a[contains(@href, "season.cgi")]/@href'))
     return {
-        "name": text_of(heading),
+        "name": name,
         "start_date": start,
         "surface": surface.group(1).strip() if surface else None,
         "draw_size": int(draw.group(1)) if draw else None,
@@ -1132,23 +1330,29 @@ def _versus(table):
     for row in tables.body_rows(table):
         cells = row.xpath("./td")
         texts = [text_of(c) for c in cells]
-        middle = next((i for i, t in enumerate(texts) if t in ("vs", "vs.")), None)
+        # the middle cell says "vs", or (upcoming matches since 2026-12-23) is a <td class="vs"> with a bar
+        middle = next((i for i, (t, c) in enumerate(zip(texts, cells)) if t in ("vs", "vs.") or _has_class(c, "vs")),
+                      None)
         if middle is None:
             continue
         players = []
         for span in (range(0, middle), range(middle + 1, len(cells))):
-            player, rank, chance, chance_key = None, None, None, "win_percent"
+            player, rank, chances = None, None, {}
             for i in span:
                 label = labels[i] if i < len(labels) else ""
                 if label == "Rk":
                     rank = _int(texts[i])
                 elif label.endswith("%"):
-                    chance, chance_key = _percent(texts[i]), tables.key_of(label)
+                    # "Win%" before 2026-12-23, "Elo Win%" since: the same chance
+                    chances["win_percent" if label.endswith("Win%") else tables.key_of(label)] = _percent(texts[i])
                 elif label == "" and texts[i] and player is None:
                     player = _ranked(cells[i])
             if player is not None:
                 player["rank"] = rank
-                player[chance_key] = chance
+                # A match with betting odds prints the market's chance ("Mkt%") beside the Elo one, after it
+                # on the right side: the Elo chance is the one returned, on both sides.
+                chance_key = "win_percent" if "win_percent" in chances or not chances else list(chances)[-1]
+                player[chance_key] = chances.get(chance_key)
             players.append(player)
 
         def value(name):
@@ -1205,34 +1409,21 @@ def _seed_outcomes(table):
 
 
 def _extremes(doc):
-    """The "Extreme Performances" lines -> [{"label", "value", "players"}]."""
+    """The "Extreme Performances" lines -> [{"label", "value", "players"}].
+    Each line is a <div> of <span class="ta-xp-l"> (the label), <b> (the
+    figure) and <span class="ta-xp-m"> (the match it came from)."""
     heading = _by_id(doc, "extreme-perfs-h")
-    if heading is None:
+    section = heading.getparent() if heading is not None else None
+    if section is None:
         return []
-    block = heading.getnext()
-    while block is not None and block.tag != "p":
-        block = block.getnext()
-    if block is None:
-        return []
-    lines, current = [], {"text": [block.text or ""], "players": []}
-    for node in block:
-        if node.tag == "br":
-            lines.append(current)
-            current = {"text": [node.tail or ""], "players": []}
-            continue
-        if node.tag in ("h1", "h2", "table"):
-            break
-        if node.tag == "a" and tables.is_player_link(node.get("href")):
-            current["players"].append({"name": text_of(node), "link": refs.absolute(node.get("href"))})
-        current["text"].append(node.text_content())
-        current["text"].append(node.tail or "")
-    lines.append(current)
     extremes = []
-    for line in lines:
-        text = text_of("".join(line["text"]))
-        label, separator, value = text.partition(": ")
-        if separator and value:
-            extremes.append({"label": label, "value": value, "players": line["players"]})
+    for label in _of_class(section, "span", "ta-xp-l"):
+        line = label.getparent()
+        value = text_of("".join((node.text_content() + " ") for node in line if node is not label))
+        players = [{"name": text_of(a), "link": refs.absolute(a.get("href"))}
+                   for a in line.iter("a") if tables.is_player_link(a.get("href"))]
+        if text_of(label) and value:
+            extremes.append({"label": text_of(label), "value": value, "players": players})
     return extremes
 
 
@@ -1259,12 +1450,12 @@ def parse_tournament(html, tour="atp"):
     main-draw and qualifying results, seed outcomes, every player's stat
     summary and the extreme performances. A team event (Davis Cup) prints its
     top-group ties as `results` and the rest as `other_results`. None when
-    the page has no tournament header."""
+    the page has no tournament header or no table."""
     doc = _doc(html)
     header = _page_header(doc)
-    if header is None:
-        return None
     found = {t.get("id"): t for t in _data_tables(doc) if t.get("id")}
+    if header is None or not found:
+        return None         # the site's not-found page has the header and no table
     summary = _first(doc.xpath('//p[contains(@class, "ta-summary")]'))
     stats = parse_table(found["stat-summaries"]) if "stat-summaries" in found else None
     stat_rows, stat_totals = [], []
@@ -1275,7 +1466,12 @@ def parse_tournament(html, tour="atp"):
             target.append({"name": player.get("name"), "link": player.get("link"), "seed": seed, "entry": entry,
                            **row})
     main = found.get("singles-results") if "singles-results" in found else found.get("wg-results")
-    known = {"singles-results", "wg-results", "qual-results", "other-results", "seed-outcomes", "stat-summaries"}
+    # the seeds stand in two tables side by side: "seed-outcomes" and "seed-outcomes-2"
+    seed_tables = [t for i, t in found.items() if i == "seed-outcomes" or i.startswith("seed-outcomes-")]
+    seeds = sorted((s for t in seed_tables for s in _seed_outcomes(t)),
+                   key=lambda s: (s["seed"] is None, s["seed"] or 0))
+    known = {"singles-results", "wg-results", "qual-results", "other-results", "stat-summaries",
+             *(t.get("id") for t in seed_tables)}
     canonical = _first(doc.xpath('//link[@rel="canonical"]/@href'))
     return {
         "id": refs.tournament_id_of_link(canonical) if canonical else None,
@@ -1290,7 +1486,7 @@ def parse_tournament(html, tour="atp"):
         "results": _results(main) if main is not None else [],
         "qualifying_results": _results(found["qual-results"]) if "qual-results" in found else [],
         "other_results": _results(found["other-results"]) if "other-results" in found else [],
-        "seed_outcomes": _seed_outcomes(found["seed-outcomes"]) if "seed-outcomes" in found else [],
+        "seed_outcomes": seeds,
         "stat_summaries": stat_rows,
         "stat_summary_totals": stat_totals,
         "stat_summary_columns": _stat_summary_columns((stats or {}).get("columns")),
@@ -1342,42 +1538,56 @@ def _slim(player):
     return {"name": player.get("name"), "country": player.get("country"), "link": player.get("link")}
 
 
-_CURRENT_RE = re.compile(
-    r'<b>(?P<name>[^<]+)</b>\s*<br\s*/?>\s*<a href="(?P<link>[^"]*?/current/(?P<slug>[^"]+?)\.html)"[^>]*>[^<]*</a>'
-    r'(?:\s*<br\s*/?>\s*Favorite:\s*<a href="(?P<favorite_link>[^"]+)">(?P<favorite>[^<]+)</a>'
-    r'(?:,\s*(?P<chance>[\d.]+)%)?)?', re.S)
-_CURRENT_TOURS = {"women": ("wta", "tour"), "men": ("atp", "tour"), "challenger": ("atp", "challenger")}
+_EVENT_SECTIONS = (("women-events", "wta"), ("men-events", "atp"))
+_FAVORITE_RE = re.compile(r",\s*([\d.]+)%")
+
+
+def _event_level(group):
+    """A group heading of the home page's tournament lists -> the level:
+    "challenger", "itf" or "tour" (WTA, WTA 125, ATP ...)."""
+    group = (group or "").lower()
+    if "challenger" in group:
+        return "challenger"
+    if "itf" in group:
+        return "itf"
+    return "tour" if group else None
 
 
 def parse_current(html):
-    """The home page's "Current ..." table -> the tournaments in progress:
+    """The home page's tournament lists -> the tournaments in progress:
     {"id", "name", "tour", "level", "favorite", "link"}. `id` is what
-    /tennis-abstract/tournaments/forecast takes."""
-    html = _COMMENT_RE.sub("", html or "")
-    start = html.find('id="current-events"')
-    if start < 0:
+    /tennis-abstract/tournaments/forecast takes. Since 2026-12-23 the page
+    has a "Women's Tournaments" and a "Men's Tournaments" panel, each a run
+    of <div class="ta-group"> headings ("ITF", "Challengers" ...) and <div
+    class="ta-event"> lines. None when the page has neither panel."""
+    doc = _doc(html)
+    panels = [(section, tour) for section_id, tour in _EVENT_SECTIONS
+              for section in doc.xpath(f'//section[@id="{section_id}"]')]
+    if not panels:
         return None
-    block = html[start:html.find("</table>", start)]
-    heads = re.findall(r"<th[^>]*>(.*?)</th>", block, re.S)
-    cells = re.findall(r'<td valign="top">(.*?)</td>', block, re.S)
     current = []
-    for head, cell in zip(heads, cells):
-        head = text_of(head).lower()
-        kind = next((v for k, v in _CURRENT_TOURS.items() if k in head), ("atp", None))
-        for found in _CURRENT_RE.finditer(cell):
+    for section, tour in panels:
+        level = None
+        for node in section.xpath('.//div[contains(@class, "ta-group") or contains(@class, "ta-event")]'):
+            if _has_class(node, "ta-group"):
+                level = _event_level(text_of(node))
+                continue
+            if not _has_class(node, "ta-event"):
+                continue
+            anchor = _first(node.xpath('.//a[contains(@href, "/current/")]'))
+            slug = re.search(r"/current/([^/?#]+?)\.html", anchor.get("href") or "") if anchor is not None else None
+            if not slug:
+                continue
             favorite = None
-            if found.group("favorite"):
-                favorite = {"name": text_of(found.group("favorite")),
-                            "win_percent": number(found.group("chance")) if found.group("chance") else None,
-                            "link": refs.absolute(found.group("favorite_link"))}
-            current.append({
-                "id": found.group("slug"),
-                "name": text_of(LH.fromstring(f"<i>{found.group('name')}</i>")),
-                "tour": kind[0],
-                "level": kind[1],
-                "favorite": favorite,
-                "link": refs.absolute(found.group("link")),
-            })
+            box = _first(_of_class(node, "div", "ta-event-fav"))
+            picked = _first(box.xpath(".//a[@href]")) if box is not None else None
+            if picked is not None:
+                chance = _FAVORITE_RE.search(text_of(box))
+                favorite = {"name": text_of(picked) or None,
+                            "win_percent": number(chance.group(1)) if chance else None,
+                            "link": refs.absolute(picked.get("href"))}
+            current.append({"id": slug.group(1), "name": text_of(anchor) or None, "tour": tour,
+                            "level": level, "favorite": favorite, "link": refs.absolute(anchor.get("href"))})
     return current
 
 
@@ -1426,7 +1636,9 @@ def parse_forecast(html, slug=None):
 
 
 _FORECAST_WOMEN_RE = re.compile(r"WTA|[Ww]omen")
-_FORECAST_MEN_RE = re.compile(r"ATP|Challenger|[Mm]en(?=Forecast|'s\b|s'|\b)")
+# "Men" as a word of its own: a capital inside an id (2026WimbledonMenForecast) or the start of a word,
+# never the end of a town's name (2026W50Jiangmen, a women's ITF event, is not a men's one).
+_FORECAST_MEN_RE = re.compile(r"ATP|Challenger|(?:Men|(?<![A-Za-z])men)(?=Forecast|'s\b|s'|\b)")
 
 
 def _forecast_tour(slug, name, links, forecast, results):

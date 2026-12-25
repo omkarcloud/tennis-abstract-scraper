@@ -3,37 +3,51 @@ reference resolvers.
 
     python -m pytest tennis_abstract/test_parsers.py -q
 
-Fixtures are real www.tennisabstract.com answers captured 2026-12-05
-(tennis_abstract/fixtures/; the large ones are kept packed as `.gz`):
+Fixtures are real www.tennisabstract.com answers (tennis_abstract/fixtures/;
+the large ones are kept packed as `.gz`). The site changed its layout on
+about 2026-12-23; the pages it changed were captured again 2026-12-25, the
+others are from 2026-12-05:
 
-  search_alcaraz.json / search_no_match.json     the search box's JSON
+  search_alcaraz.json / search_no_match.json     the search box's JSON (12-05)
   player_alcaraz / player_swiatek / player_laver the player page: an active
                                                  man, an active woman, a
                                                  retired player with doubles
   player_sparse.html                             a player with few tables
-  player_not_found.txt                           the site's answer for no player
+  player_not_found.html                          the site's 404 page for no player
   classic_alcaraz.html                           a man's every match (inline rows)
   classic_swiatek.html                           a woman's classic page (no rows:
                                                  hers are in the match files)
-  match_file_swiatek.js / ..._career.js          a woman's two match files
+  match_file_swiatek.js / ..._career.js          a woman's two match files (12-05)
   stat_table_alcaraz_serve_speed.html            a full per-match stat table
   stat_table_swiatek_mcp_serve.html              the same, a charting table
-  stat_table_unknown_table.html                  a `table=` the site does not have
-  stat_table_traceback.txt                       the site's own error text
-  charting_player_alcaraz.html                   a player's charting page
+  stat_table_unknown_table.html                  the 404 page for a `table=` the
+                                                 site does not have
+  stat_table_no_matches.html                     a stat page with no rows ("No matches
+                                                 found.": the men's page, a woman's number)
+  charting_player_alcaraz.html                   a player's charting page (12-05; the
+                                                 layout some pages still have)
+  charting_player_sinner.html                    the same, rebuilt in the new layout
   charting_index.html                            the charted match list
-  charted_match_sinner_zverev.html               one charted match
-  report_atp_rankings / report_wta_elo_ratings   the two ranking reports
-  report_h2h_matrix.html                         a report that is a grid
-  report_atp_ranking_milestones.html             a report of several tables
+  charted_match_sinner_zverev.html               one charted match (12-05 layout)
+  charted_match_landaluce_blanch.html            one charted match in the new layout
+  report_atp_rankings.html                       the official ranking report
+  elo_wta_page_1 / elo_atp_page_99.html          the Elo ratings (/cgi-bin/, paged):
+                                                 a first page, a page past the end
+  report_h2h_matrix.html                         a report of one grid table
+  report_atp_ranking_milestones.html /           reports of tiles under group
+  report_best_who_havent.html                    headings
   static_not_found.html                          the 404 page of a static path
   home.html / navbar.js                          current tournaments, report links
-  season_men_2026.html / season_not_found.txt    a season
+  season_men_2026.html / season_not_found.html   a season, the 404 page for none
   tournament_paris_2026 / _davis_cup_2026 /      a tour event, a team event,
-  _wimbledon_1980 / tournament_not_found.txt     an old event, no such event
-  forecast_wta_angers.html                       a forecast in progress
-  forecast_earlier_layout.html                   a forecast page of the earlier layout
-  refused_challenge.html / refused_rate_limit.html   Cloudflare's two refusals
+  _wimbledon_1980 / tournament_not_found.html    an old event, no such event
+  forecast_m15_antalya.html                      a forecast in progress (the new layout)
+  forecast_wta_angers.html                       a finished event's forecast page, in
+                                                 the layout of 12-05 (still served)
+  forecast_earlier_layout*.html, forecast_slam_draw_men.html
+                                                 forecast pages of the oldest layout
+  refused_challenge.html (12-25) /               Cloudflare's two refusals
+  refused_rate_limit.html (12-05)
 
 No network.
 """
@@ -281,6 +295,7 @@ def test_numbers_and_ratios():
     assert T.ratio("- (0/0)") == {"percent": None, "won": 0, "total": 0}
     assert T.seed_entry("WC") == (None, "WC")
     assert T.seed_entry("7") == (7, None)
+    assert T.seed_entry(7) == (7, None) and T.seed_entry(None) == (None, None)     # a cell read as a number
     assert P.long_date("Peak rank 1 (September 12, 2022)") == "2022-09-12"
 
 
@@ -331,7 +346,7 @@ def test_player_profile(alcaraz):
     assert alcaraz["plays"] == "Right" and alcaraz["backhand"] == "two-handed"
     assert alcaraz["current_rank"] == 3
     assert alcaraz["peak_rank"] == 1 and alcaraz["peak_rank_date"] == "2022-09-12"
-    assert alcaraz["elo_rank"] == 2 and alcaraz["elo_rating"] == 2223
+    assert alcaraz["elo_rank"] == 2 and alcaraz["elo_rating"] == 2220
     assert alcaraz["twitter"] == "carlosalcaraz"
     assert alcaraz["wikipedia_link"] == "https://en.wikipedia.org/wiki/Carlos_Alcaraz"
     assert alcaraz["photo_link"] == SITE + "/photos/carlos_alcaraz-350z33.jpg"
@@ -359,7 +374,7 @@ def test_player_recent_results(alcaraz):
     assert row["date"] == "2026-11-24"
     assert row["tournament"] == "Davis Cup Finals"
     assert row["tournament_link"] == SITE + "/cgi-bin/tourney.cgi?t=2026-D999/Davis-Cup-Finals"
-    assert row["surface"] == "Hard" and row["round"] == "RR"
+    assert row["surface"] == "Hard (I)" and row["round"] == "RR"         # the page's own words
     assert row["rank"] == 3 and row["opponent_rank"] == 7
     assert row["result"] == "W"
     assert row["opponent"]["name"] == "Flavio Cobolli" and row["opponent"]["country"] == "ITA"
@@ -375,19 +390,19 @@ def test_player_recent_results(alcaraz):
 def test_player_year_table_totals(alcaraz):
     table = alcaraz["tables"]["tour_years"]
     first = table["rows"][0]
-    assert first["year"] == 2026 and first["matches"] == 56 and first["wins"] == 50 and first["losses"] == 6
-    assert first["win_percent"] == 89.3
+    assert first["year"] == 2026 and first["matches"] == 54 and first["wins"] == 49 and first["losses"] == 5
+    assert first["win_percent"] == 90.7
     assert first["sets"] == {"won": 110, "lost": 23}
     assert first["tiebreaks"] == {"won": 21, "lost": 9}
     assert all(isinstance(r["year"], int) for r in table["rows"])           # the Career line is not a row
     assert len(table["totals"]) == 1 and table["totals"][0]["year"] == "Career"
+    assert table["note"].startswith("Click on years for results")
     assert table["totals"][0]["matches"] == sum(r["matches"] for r in table["rows"])
 
 
 def test_player_year_end_rankings(alcaraz, swiatek):
     row = alcaraz["tables"]["year_end_rankings"]["rows"][0]
     assert (row["year"], row["atp_rank"], row["points"], row["elo_rank"], row["elo"]) == (2025, 1, 12050, 2, 2273)
-    assert "doubles_elo_rank" in row and "doubles_elo" in row
     assert swiatek["tables"]["year_end_rankings"]["rows"][0]["wta_rank"] == 2
     described = {c["key"]: c["description"] for c in alcaraz["tables"]["year_end_rankings"]["columns"]}
     assert described["hard_elo"] == "Hard-court Elo rating at the end of the year."
@@ -413,6 +428,19 @@ def test_player_stat_tables(alcaraz):
     assert alcaraz["tables"]["serve_speed"]["note"].startswith("All speeds shown in miles per hour.")
     assert alcaraz["tables"]["serve_speed"]["rows"][0]["avg_speed"] == 108.6
     assert alcaraz["tables"]["winners_errors"]["totals"]
+
+
+def test_player_tables_of_the_new_layout(alcaraz, laver):
+    odds = alcaraz["tables"]["elo_odds"]
+    assert odds["title"] == "Elo Forecasts and Betting Odds" and len(odds["rows"]) == 24
+    row = odds["rows"][0]
+    assert row["result"] == "W" and row["opponent"]["name"] == "Flavio Cobolli"
+    assert (row["elo"], row["opponent_elo"], row["surface_elo"], row["opponent_surface_elo"]) == (2218, 1833, 2105, 1663)
+    assert (row["surface_elo_win_percent"], row["odds_win_percent"], row["odds"], row["opponent_odds"]) == (
+        92.7, 91.6, 1.04, 11.35)
+    injuries = alcaraz["tables"]["injuries"]["rows"]
+    assert injuries[0] == {"date": "2026-04-13", "tournament": "Barcelona", "round": "R16", "reason": "Right Wrist"}
+    assert laver["tables"]["elo_odds"] is None and laver["tables"]["injuries"] is None
 
 
 def test_player_sections(alcaraz):
@@ -455,7 +483,7 @@ def test_player_sparse(sparse):
 
 
 def test_player_page_not_found():
-    assert P.parse_player_page(fixture("player_not_found.txt")) is None
+    assert P.parse_player_page(fixture("player_not_found.html")) is None
     assert P.parse_player_page("") is None
 
 
@@ -470,11 +498,11 @@ def test_stat_table_ref(alcaraz):
 def test_classic_page_rows():
     text = fixture("classic_alcaraz.html")
     rows = P.parse_match_rows(text, "atp")
-    assert len(rows) == 494
+    assert len(rows) == 479
     first = rows[0]
     assert first["match_id"] == "2026-D999-179" and first["date"] == "2026-11-24"
     assert first["tournament"] == "Davis Cup Finals" and first["tournament_id"] == "2026-D999"
-    assert first["surface"] == "Hard" and first["level"] == "D" and first["level_name"] == "Davis Cup"
+    assert first["surface"] == "Hard" and first["level"] == "D" and first["level_name"] == "Davis Cup"  # "IHard"
     assert first["round"] == "RR" and first["result"] == "W" and first["score"] == "6-2 7-6(4)"
     assert first["best_of"] == 3 and first["duration_minutes"] == 95 and first["rank"] == 3
     assert first["opponent"] == {
@@ -488,6 +516,7 @@ def test_classic_page_rows():
     assert last["date"] == "2018-02-12" and last["level_name"] == "Futures" and last["round_number"] == 1
     every = rows
     assert all(m["result"] in ("W", "L", None) for m in every)
+    assert {m["surface"] for m in every} == {"Hard", "Clay", "Grass"}           # the indoor mark is folded in
     assert [m["date"] for m in every] == sorted((m["date"] for m in every), reverse=True)      # newest first
     raw = P.js_array(text, "matchmx")
     assert P.match_of(raw[0], "atp") == first and P.match_of([], "atp") is None
@@ -534,7 +563,8 @@ def test_match_files():
 
 def test_stat_table_page():
     parsed = P.parse_player_more(fixture("stat_table_alcaraz_serve_speed.html"))
-    assert parsed["player"]["name"] == "Carlos Alcaraz" and parsed["player"]["height_cm"] == 183
+    assert parsed["player"] == {"name": "Carlos Alcaraz", "country": "ESP", "tour": "atp",
+                                "name_param": "CarlosAlcaraz"}
     table = parsed["table"]
     assert table["id"] == "serve-speed" and table["title"] == "Serve Speed"
     assert table["note"].startswith("All speeds shown in miles per hour.")
@@ -550,15 +580,18 @@ def test_stat_table_page():
 def test_stat_table_page_charting():
     parsed = P.parse_player_more(fixture("stat_table_swiatek_mcp_serve.html"))
     table = parsed["table"]
-    assert parsed["player"]["tour"] == "wta" and table["id"] == "mcp-serve" and len(table["rows"]) == 393
+    assert parsed["player"]["tour"] == "wta" and table["id"] == "mcp-serve" and len(table["rows"]) == 394
     assert table["rows"][0]["unreturned_percent"] == 9.7
     assert all(c["description"] != "" for c in table["columns"])
     assert_clean(table["rows"][:30])
 
 
 def test_stat_table_page_unknown():
-    assert P.parse_player_more(fixture("stat_table_unknown_table.html")) is None
-    assert P.parse_player_more(fixture("stat_table_traceback.txt")) is None
+    assert P.parse_player_more(fixture("stat_table_unknown_table.html")) is None     # the 404 page
+    # the men's page under a woman's number (214544/Aryna-Sabalenka): her header, "No matches found."
+    empty = P.parse_player_more(fixture("stat_table_no_matches.html"))
+    assert empty["player"]["name"] == "Aryna Sabalenka" and empty["table"] is None
+    assert P.parse_player_more("") is None
 
 
 # ---- charting ---------------------------------------------------------------------------------
@@ -585,17 +618,38 @@ def test_charting_player(charting_player):
     assert_clean(charting_player)
 
 
+def test_charting_player_new_layout():
+    # the tables are rendered in <section id="v-serve"> ... instead of script strings, labelled "Won %"
+    # instead of "Won---%": the same keys as the earlier layout's
+    sinner = P.parse_charting_player(fixture("charting_player_sinner.html"))
+    alcaraz = P.parse_charting_player(fixture("charting_player_alcaraz.html"))
+    assert list(sinner) == list(alcaraz)
+    assert sinner["name"] == "Jannik Sinner" and sinner["tour"] == "atp" and sinner["charted_matches"] == 350
+    assert sinner["link"] == SITE + "/cgi-bin/player.cgi?p=JannikSinner"
+    assert sinner["charted_matches_by_surface"] == {"hard": 229, "clay": 81, "grass": 40, "carpet": None}
+    assert sinner["contributors"][0] == {"name": "Edo", "matches": 92} and len(sinner["contributors"]) == 18
+    assert sinner["overview"] is None                              # its charts compare him with the tour
+    for section in ("serve", "key_points", "rally_outcomes", "serve_breakdown", "return_breakdown", "net_points",
+                    "shot_types", "shot_direction"):
+        assert [[c["key"] for c in t["columns"]] for t in sinner[section]] == [
+            [c["key"] for c in t["columns"]] for t in alcaraz[section]], section
+    assert sinner["serve"][0]["rows"][0]["won"] == {"count": 30224, "percent": 68}
+    assert sinner["serve"][0]["note"].startswith("Unret = Unreturnables")
+    assert sinner["rally_outcomes"][0]["rows"][0]["opponent_wins"] == {"count": 21908, "percent": 46}
+    assert_clean(sinner)
+
+
 def test_charting_player_no_page():
     assert P.parse_charting_player(fixture("static_not_found.html")) is None
 
 
 def test_charting_index():
     rows = P.parse_charting_index(fixture("charting_index.html"))
-    assert len(rows) == 18658
+    assert len(rows) == 18786
     assert rows[0] == {
-        "id": "20261129-W-ITF_Trnava-F-Elizara_Yaneva-Suzan_Lamens", "date": "2026-11-29", "tour": "wta",
-        "tournament": "ITF Trnava", "round": "F", "player_1": "Elizara Yaneva", "player_2": "Suzan Lamens",
-        "link": SITE + "/charting/20261129-W-ITF_Trnava-F-Elizara_Yaneva-Suzan_Lamens.html"}
+        "id": "20261213-M-NextGen_Finals-F-Martin_Landaluce-Darwin_Blanch", "date": "2026-12-13", "tour": "atp",
+        "tournament": "NextGen Finals", "round": "F", "player_1": "Martin Landaluce", "player_2": "Darwin Blanch",
+        "link": SITE + "/charting/20261213-M-NextGen_Finals-F-Martin_Landaluce-Darwin_Blanch.html"}
     assert rows[-1]["id"] == "19590704-M-Wimbledon-F-Rod_Laver-Alex_Olmedo" and rows[-1]["tour"] == "atp"
     assert all(r["player_1"] and r["player_2"] and r["round"] for r in rows)
     assert len({r["id"] for r in rows}) == len(rows)
@@ -645,6 +699,30 @@ def test_charted_match_points(charted):
     assert_clean(points)
 
 
+def test_charted_match_new_layout():
+    match_id = "20261213-M-NextGen_Finals-F-Martin_Landaluce-Darwin_Blanch"
+    new = P.parse_charted_match(fixture("charted_match_landaluce_blanch.html"), match_id)
+    old = P.parse_charted_match(fixture("charted_match_sinner_zverev.html"), "x")
+    assert list(new) == list(old)
+    assert new["title"] == "2026 NextGen Finals F: Martin Landaluce vs Darwin Blanch"
+    assert (new["date"], new["tour"], new["year"], new["tournament"], new["round"]) == (
+        "2026-12-13", "atp", 2026, "NextGen Finals", "F")
+    assert new["winner"] == "Martin Landaluce" and new["score"] == "4-0 4-2 3-4 4-2"     # <p class="mcp-result">
+    assert new["charted_by"] == "jeffsackmann"
+    assert [(p["name"], p["is_winner"]) for p in new["players"]] == [("Martin Landaluce", True), ("Darwin Blanch", False)]
+    assert new["players"][0]["link"] == SITE + "/cgi-bin/player.cgi?p=MartinLandaluce"
+    for player in new["players"]:
+        for section in ("serve_breakdown", "return_breakdown", "net_points", "shot_types", "shot_direction"):
+            assert player[section], section
+    assert new["players"][1]["serve_breakdown"][0]["title"] == "DB Breakdown"
+    assert new["overview"][0]["rows"][0]["row"] == "Martin Landaluce" and new["overview"][0]["rows"][0]["ace_percent"] == 13.6
+    assert new["serve_influence"][0]["title"] == "Serve Influence"
+    assert new["rally_outcomes"][0]["rows"][0]["player_1_wins"] == {"count": 73, "percent": 57}
+    assert len(new["points"]) == 128 and new["points"][-1]["outcome"] == "unforced error"
+    assert new["points"][0]["server"] == "Martin Landaluce" and new["points"][0]["sets"] == "0-0"
+    assert_clean({k: v for k, v in new.items() if k != "points"})
+
+
 def test_charted_match_no_page():
     assert P.parse_charted_match(fixture("static_not_found.html"), "x") is None
 
@@ -653,8 +731,8 @@ def test_charted_match_no_page():
 
 def test_official_rankings():
     rows, last_update = P.parse_rankings(fixture("report_atp_rankings.html"))
-    assert last_update == "2026-11-30"
-    assert len(rows) == 2323
+    assert last_update == "2026-12-14"
+    assert len(rows) == 2340
     assert rows[0] == {"rank": 1, "name": "Alexander Zverev", "country": "GER", "birth_date": "1997-04-20",
                        "link": SITE + "/cgi-bin/player.cgi?p=AlexanderZverev"}
     assert [r["rank"] for r in rows[:5]] == [1, 2, 3, 4, 5]
@@ -663,39 +741,77 @@ def test_official_rankings():
 
 
 def test_elo_ratings():
-    rows, last_update = P.parse_elo(fixture("report_wta_elo_ratings.html"))
-    assert last_update == "2026-11-30" and len(rows) == 498
+    page = fixture("elo_wta_page_1.html")
+    rows, last_update = P.parse_elo(page)
+    assert last_update == "2026-12-21" and len(rows) == 100               # "Updated Dec 21, 2026."
     assert rows[0] == {
         "elo_rank": 1, "name": "Elena Rybakina", "link": SITE + "/cgi-bin/wplayer.cgi?p=ElenaRybakina",
-        "age": 27.3, "elo": 2159.2, "hard_elo_rank": 1, "hard_elo": 2143.1, "clay_elo_rank": 4,
-        "clay_elo": 2020.0, "grass_elo_rank": 4, "grass_elo": 1902.3, "peak_elo": 2199.5,
-        "peak_month": "2026-04", "log_diff": 0, "official_rank": 1}
+        "age": 27.3, "elo": 2158.9, "hard_elo_rank": 1, "hard_elo": 2124.9, "clay_elo_rank": 5,
+        "clay_elo": 2008.0, "grass_elo_rank": 6, "grass_elo": 1823.0, "peak_elo": 2195.6,
+        "peak_month": "2026-04", "log_diff": 0, "official_rank": 1}       # the page prints "Apr 2026"
+    assert [r["elo_rank"] for r in rows] == list(range(1, 101))
+    assert P.page_span(page) == (1, 100, 1324)
     assert_clean(rows)
+
+
+def test_elo_ratings_past_the_end():
+    # page=99 of a 16-page list: the site answers its last page
+    page = fixture("elo_atp_page_99.html")
+    rows, last_update = P.parse_elo(page)
+    assert P.page_span(page) == (1501, 1599, 1599) and len(rows) == 99 and rows[0]["elo_rank"] == 1501
+    assert last_update == "2026-12-14"
+    assert P.page_span(fixture("report_atp_rankings.html")) is None
+
+
+def test_elo_page_as_a_report():
+    # /reports/details reads the Elo page for the two Elo report ids
+    report = P.parse_report(fixture("elo_wta_page_1.html"), "wta_elo_ratings")
+    assert report["title"] == "WTA Elo Ratings" and report["last_update"] == "2026-12-21"
+    assert len(report["tables"]) == 1 and len(report["tables"][0]["rows"]) == 100
+    # the introduction folds its second half behind a "Show more" / "Show less" switch: not its words
+    assert "Show more" not in report["description"] and "Show less" not in report["description"]
+    assert "tennis Elo ratings here. This list includes only those players" in report["description"]
 
 
 def test_report_of_tables():
     report = P.parse_report(fixture("report_atp_ranking_milestones.html"), "atp_ranking_milestones")
     assert report["id"] == "atp_ranking_milestones" and report["title"] == "ATP Ranking Milestones"
     assert report["link"] == SITE + "/reports/atp_ranking_milestones.html"
-    assert report["last_update"] == "2026-11-30"
-    assert report["description"].startswith("ATP Ranking Milestones. This report lists the players")
+    assert report["last_update"] == "2026-12-14"
+    assert report["description"].startswith("The players who are closest to achieving a variety of ranking")
     first = report["tables"][0]
-    assert first["id"] == "ny10" and first["title"] == "Top 10: Next Up"
-    assert [c["key"] for c in first["columns"]] == ["current_rank", "player", "age", "peak_rank_date"]
-    assert first["rows"][0]["current_rank"] == 14 and first["rows"][0]["player"]["name"] == "Jiri Lehecka"
+    assert first["id"] == "ny-10" and first["title"] == "Top 10: Next Up"         # the group heading and the tile's
+    assert [c["key"] for c in first["columns"]] == ["rank", "player", "age", "peak_date"]
+    assert first["rows"][0]["rank"] == 14 and first["rows"][0]["player"]["name"] == "Jiri Lehecka"
     assert first["cells"] is None
-    assert len(report["tables"]) > 5
+    assert len(report["tables"]) == 13 and report["tables"][-1]["id"] == "career-best"
     assert_clean(report)
+    best = P.parse_report(fixture("report_best_who_havent.html"), "ATP_BestWhoHavent")
+    assert [(t["id"], t["title"]) for t in best["tables"][:2]] == [
+        ("gs", "Main-draw appearances: ...a Grand Slam appearance"),
+        ("m", "Main-draw appearances: ...a Masters 1000 appearance")]
+    assert len(best["tables"]) == 18 and best["title"] == "ATP Best Players Who Haven't..."
 
 
-def test_report_that_is_a_grid():
+def test_report_of_one_grid_table():
     report = P.parse_report(fixture("report_h2h_matrix.html"), "h2hMatrix")
     assert report["id"] == "h2hMatrix" and report["link"] == SITE + "/reports/h2hMatrix.html"
-    assert report["title"] == "H2H Records of ATP Top 15" and report["last_update"] == "2026-11-30"
+    assert report["title"] == "H2H Records of ATP Top 15" and report["last_update"] == "2026-12-14"
+    assert report["description"] == "Head-to-head records among the current top 15."
     grid = report["tables"][0]
-    assert grid["columns"] is None and grid["rows"] is None
-    assert grid["cells"][1][:4] == ["1", "Alexander Zverev", None, "4-11"]
+    assert [c["key"] for c in grid["columns"]][:4] == ["rank", "player", "az", "js"] and len(grid["rows"]) == 15
+    assert grid["rows"][0]["player"]["name"] == "Alexander Zverev"
+    assert grid["rows"][0]["az"] is None and grid["rows"][0]["js"] == "4-11"
+    assert grid["note"].startswith("Each row is that player's record against the player")
+    assert grid["cells"] is None
     assert_clean(report)
+
+
+def test_report_table_without_a_header_row():
+    table = LH.fromstring("<table><tr><td>1</td><td>Alexander Zverev</td></tr>"
+                          "<tr><td>2</td><td>Jannik Sinner</td></tr></table>")
+    grid = P._report_table(table, "A grid", None)
+    assert grid["columns"] is None and grid["cells"] == [["1", "Alexander Zverev"], ["2", "Jannik Sinner"]]
 
 
 def test_report_not_found():
@@ -704,10 +820,10 @@ def test_report_not_found():
 
 def test_report_links():
     links = P.parse_report_links(fixture("home.html"), fixture("navbar.js"))
-    assert len(links) == 47
-    assert links[0] == {"id": "wta_elo_ratings", "title": "WTA Elo Leaders", "tour": "wta",
-                        "link": SITE + "/reports/wta_elo_ratings.html"}
-    assert len({r["id"] for r in links}) == 47
+    assert len(links) == 43              # the two Elo lists left /reports/ on 2026-12-23 (/rankings/elo reads them)
+    assert links[0] == {"id": "wtaRankings", "title": "WTA Rankings", "tour": "wta",
+                        "link": SITE + "/reports/wtaRankings.html"}
+    assert len({r["id"] for r in links}) == 43
     by_id = {r["id"]: r for r in links}
     assert by_id["atp_ranking_milestones"]["title"] == "ATP Ranking Milestones"        # the menu's label
     assert by_id["leftyRankingsWta"]["title"] == "WTA Left-handers"                     # the home page's, with its tour
@@ -725,10 +841,10 @@ def test_report_links():
     assert by_id["countryRankings"]["title"] == "ATP Country-by-country"
     assert by_id["todays_birthdays"]["tour"] is None and by_id["todays_birthdays"]["title"] == "Today's Birthdays"
     assert all(r["title"] for r in links)
-    assert len({r["title"] for r in links}) == 47                                      # no two alike
+    assert len({r["title"] for r in links}) == 43                                      # no two alike
     home_only = P.parse_report_links(fixture("home.html"))
     assert [r["id"] for r in home_only] == [r["id"] for r in links][:len(home_only)]
-    assert home_only[0]["title"] == "All Women's Elo Ratings"
+    assert home_only[0]["title"] == "WTA Rankings"
     assert all(refs.resolve_report(r["id"]) == r["id"] for r in links)
     assert_clean(links)
 
@@ -758,9 +874,33 @@ def test_tournament(paris):
     assert [c["key"] for c in paris["stat_summary_columns"]][:4] == ["seed", "entry", "name", "country"]
     assert {c["key"] for c in paris["stat_summary_columns"]} <= set(summary)
     assert summary["hold_percent"] == 97.2
-    assert paris["stat_summary_totals"][0]["name"] == "All Main Draw Players"
-    assert paris["extreme_performances"][0]["label"] == "Longest match"
+    assert paris["stat_summary_totals"][0]["name"] == "All main-draw players"        # <tr class="total">
+    assert len(paris["stat_summaries"]) == 56                                          # 56 players, the total apart
+    assert len(paris["extreme_performances"]) == 15
+    assert paris["extreme_performances"][0] == {
+        "label": "Longest match", "value": "2:49 (R64, Tomas Martin Etcheverry vs. Andrey Rublev)",
+        "players": [{"name": "Tomas Martin Etcheverry",
+                     "link": SITE + "/cgi-bin/player.cgi?p=144869/Tomas-Martin-Etcheverry"},
+                    {"name": "Andrey Rublev", "link": SITE + "/cgi-bin/player.cgi?p=126094/Andrey-Rublev"}]}
+    assert paris["extreme_performances"][2]["value"].startswith("3.87 DR (R32, Tommy Paul d.")
+    # two seed tables side by side, read as one list in seed order (the page lists no seed 5 or 13)
+    assert [s["seed"] for s in paris["seed_outcomes"]] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16]
+    assert paris["other_tables"] == []                                    # the second seed table is no other table
     assert_clean(paris)
+
+
+def test_tournament_whose_entries_are_all_seeds():
+    # A Tour Finals has no qualifier or wild card: its Entry column holds seed numbers alone, a column of
+    # numbers (it was a 500: the seed was read as a text).
+    doc = LH.fromstring(fixture("tournament_paris_2026.html"))
+    for row in doc.xpath('//table[@id="stat-summaries"]/tbody/tr'):
+        if not T.text_of(row.xpath("./td")[0]).isdigit():
+            row.getparent().remove(row)
+    finals = P.parse_tournament(LH.tostring(doc, encoding="unicode"), "atp")
+    assert len(finals["stat_summaries"]) == 14
+    assert sorted(r["seed"] for r in finals["stat_summaries"]) == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16]
+    assert all(r["entry"] is None and r["name"] for r in finals["stat_summaries"])
+    assert finals["stat_summary_totals"][0]["seed"] is None
 
 
 def test_team_tournament():
@@ -785,13 +925,13 @@ def test_old_tournament():
 
 
 def test_tournament_not_found():
-    assert P.parse_tournament(fixture("tournament_not_found.txt"), "atp") is None
+    assert P.parse_tournament(fixture("tournament_not_found.html"), "atp") is None
 
 
 def test_season():
     rows = P.parse_season(fixture("season_men_2026.html"), "atp")
-    # the page lists 717 rows: the 5 majors stand again among the tour events
-    assert len(rows) == 712 and len({r["id"] for r in rows}) == 712
+    # the majors stand again among the tour events: each is returned once
+    assert len(rows) == 948 and len({r["id"] for r in rows}) == 948
     assert [r["category"] for r in rows if r["id"] == "2026-540"] == ["majors"]
     first = rows[0]
     assert first["id"] == "2026-580" and first["name"] == "Australian Open" and first["category"] == "majors"
@@ -807,18 +947,21 @@ def test_season():
 
 
 def test_season_not_found():
-    assert P.parse_season(fixture("season_not_found.txt"), "atp") is None
+    assert P.parse_season(fixture("season_not_found.html"), "atp") is None
 
 
 def test_current_tournaments():
     rows = P.parse_current(fixture("home.html"))
-    assert len(rows) == 8
+    assert len(rows) == 6                                                  # Christmas week: ITF events only
     assert rows[0] == {
-        "id": "2026WTAAngers125", "name": "WTA Angers 125", "tour": "wta", "level": "tour",
-        "favorite": {"name": "Shuai Zhang", "win_percent": 37.1,
-                     "link": SITE + "/cgi-bin/wplayer.cgi?p=201533/Shuai-Zhang"},
-        "link": SITE + "/current/2026WTAAngers125.html"}
+        "id": "2026W35Pune", "name": "W35 Pune", "tour": "wta", "level": "itf",
+        "favorite": {"name": "Ella Seidel", "win_percent": 49.0,
+                     "link": SITE + "/cgi-bin/wplayer.cgi?p=230870/Ella-Seidel"},
+        "link": SITE + "/current/2026W35Pune.html"}
     assert {r["tour"] for r in rows} == {"atp", "wta"}
+    assert [P._event_level(g) for g in ("ITF", "Challengers", "WTA 125", "ATP", "")] == [
+        "itf", "challenger", "tour", "tour", None]
+    assert P.parse_current(fixture("static_not_found.html")) is None
     assert all(refs.resolve_forecast(r["id"]) == r["id"] for r in rows)
     assert_clean(rows)
 
@@ -842,6 +985,51 @@ def test_forecast(angers):
     assert angers["probable_matchups"][0]["round"] == "F"
     assert angers["results"][0]["round"] == "QF" and angers["results"][0]["winner"]["name"] == "Clara Burel"
     assert_clean(angers)
+
+
+def test_forecast_new_layout():
+    antalya = P.parse_forecast(fixture("forecast_m15_antalya.html"), "2026M15Antalya")
+    assert antalya["name"] == "2026 M15 Antalya" and antalya["tour"] == "atp"
+    assert antalya["start_date"] == "2026-12-21" and antalya["surface"] == "Clay" and antalya["draw_size"] == 32
+    assert antalya["updated_at"] == "2026-12-25T13:30:00Z"
+    assert antalya["season_link"] == SITE + "/cgi-bin/season.cgi?y=2026"
+    upcoming = antalya["upcoming_matches"]
+    assert len(upcoming) == 2 and upcoming[0]["round"] == "QF" and upcoming[0]["head_to_head"] == "0-0"
+    assert upcoming[0]["player_1"]["name"] == "Dmitry Popko" and upcoming[0]["player_1"]["win_percent"] == 83.8
+    assert upcoming[0]["player_2"]["rank"] == 751 and upcoming[0]["player_2"]["win_percent"] == 16.2
+    assert antalya["forecast"][0]["player"]["name"] == "Filip Cristian Jianu"
+    assert antalya["forecast"][0]["chances"] == [{"round": "SF", "percent": 100.0}, {"round": "F", "percent": 52.4},
+                                                 {"round": "W", "percent": 33.2}]
+    assert [a["before_round"] for a in antalya["archived_forecasts"]] == ["R32", "R16", "QF"]
+    assert [p["round"] for p in antalya["probable_matchups"]] == ["SF", "F"]
+    assert antalya["probable_matchups"][0]["matchups"][0]["player_1"]["reach_percent"] == 100.0
+    assert len(antalya["results"]) == 27 and antalya["results"][0]["winner"]["name"] == "Mykyta Mashtakov"
+    assert set(antalya) == set(P.parse_forecast(fixture("forecast_wta_angers.html"), "x"))
+    assert_clean(antalya)
+
+
+def test_upcoming_match_with_betting_odds():
+    # A match with betting odds prints "Odds" and "Mkt%" beside "Elo Win%", mirrored on the right side
+    # (/current/2026W35Pune.html, 2026-12-25): the chance returned is the Elo one for both players (the
+    # second player's was the market's, under another key).
+    num = '<td class="num">'
+    table = LH.fromstring(
+        '<table id="upcoming" class="tablesorter fit"><thead><tr><th>Rd</th><th>Rk</th><th></th>'
+        '<th class="num">Odds</th><th class="num">Mkt%</th><th class="num">Elo Win%</th><th></th>'
+        '<th class="num">Elo Win%</th><th class="num">Mkt%</th><th class="num">Odds</th><th></th><th>Rk</th>'
+        '<th class="num">H2H</th></tr></thead><tbody><tr><td>QF</td>' + num + '231</td>'
+        '<td>(1)<a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=EllaSeidel">Ella Seidel</a> [GER]</td>'
+        + num + '1.22</td>' + num + '<b>76.6%</b></td>' + num + '<b>82.1%</b></td>'
+        '<td class="vs"><div class="ta-bars" title="Elo 82.1%, market 76.6%"></div></td>'
+        + num + '17.9%</td>' + num + '23.4%</td>' + num + '4.00</td>'
+        '<td><a href="https://www.tennisabstract.com/cgi-bin/wplayer.cgi?p=ReinaGoto">Reina Goto</a> [JPN]</td>'
+        + num + '509</td>' + num + '<i>0-0</i></td></tr></tbody></table>')
+    match = P._versus(table)[0]
+    assert match["round"] == "QF" and match["head_to_head"] == "0-0"
+    assert match["player_1"] == {"name": "Ella Seidel", "country": "GER", "seed": 1, "entry": None, "rank": 231,
+                                 "link": SITE + "/cgi-bin/wplayer.cgi?p=EllaSeidel", "win_percent": 82.1}
+    assert match["player_2"] == {"name": "Reina Goto", "country": "JPN", "seed": None, "entry": None, "rank": 509,
+                                 "link": SITE + "/cgi-bin/wplayer.cgi?p=ReinaGoto", "win_percent": 17.9}
 
 
 def test_forecast_earlier_layout():
@@ -891,6 +1079,10 @@ def test_forecast_tour_is_never_read_off_the_search_script():
     (None, "2026 M25 Trnava", [], [], [{"winner": {"link": SITE + "/cgi-bin/player.cgi?p=X"}, "loser": None}], "atp"),
     (None, "2026 Somewhere", [SITE + "/cgi-bin/wseason.cgi?y=2026"], [], [], "wta"),
     (None, "2026 Somewhere", [], [], [], None),
+    # a town's name that ends in "men" says nothing: the season link decides
+    ("2026W50Jiangmen", "2026 W50 Jiangmen", [SITE + "/cgi-bin/wseason.cgi?y=2026"], [], [], "wta"),
+    ("2026M25Xiamen", "2026 M25 Xiamen", [SITE + "/cgi-bin/season.cgi?y=2026"], [], [], "atp"),
+    ("2026USOpenMenForecast", "2026 US Open Mens' Draw Forecast", [], [], [], "atp"),
 ])
 def test_forecast_tour(slug, name, links, forecast, results, tour):
     assert P._forecast_tour(slug, name, links, forecast, results) == tour

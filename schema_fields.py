@@ -24,7 +24,7 @@ limit/offset pagination fields.
 `load_query(SchemaCls, query_dict)` -> (data, None) | (None, 400 body).
 """
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 from marshmallow import RAISE, Schema, ValidationError, fields, validate
@@ -419,10 +419,21 @@ class SiteSlugField(StrippedString):
 
 # ---- dates -------------------------------------------------------------------
 
+def latest_today(now=None):
+    """The latest calendar day it is anywhere on Earth right now (UTC+14).
+
+    A caller's "today" is their own. The pods' clock is US Central (TZ=America/Chicago), so `date.today()` is
+    behind every caller east of Chicago: for the first 6 hours of a UTC day (11.5 hours of an Indian day, 17 of a
+    Sydney one) their today is still tomorrow here, and a `bound='past'` field refused it with "Must be today or
+    a past date." (Dec 24 2026: `end=2026-12-24` sent at 03:00 UTC). A 'past' bound is therefore checked against
+    this day: a date that is today or earlier for someone is not a future date."""
+    return ((now or datetime.now(timezone.utc)) + timedelta(hours=14)).date()
+
+
 class DateField(fields.String):
-    """YYYY-MM-DD -> 'YYYY-MM-DD' string. bound='future' (today or later),
-    'past' (today or earlier) or None; default_days_ahead=N makes a missing
-    value default to today+N (e.g. 1 = tomorrow)."""
+    """YYYY-MM-DD -> 'YYYY-MM-DD' string. bound='future' (today or later, by the pod's clock),
+    'past' (today or earlier, where today is the caller's own: see latest_today) or None;
+    default_days_ahead=N makes a missing value default to today+N (e.g. 1 = tomorrow)."""
 
     def __init__(self, bound=None, default_days_ahead=None, **kwargs):
         if default_days_ahead is not None:
@@ -444,7 +455,7 @@ class DateField(fields.String):
         today = date.today()
         if self.bound == "future" and parsed < today:
             raise ValidationError("Must be today or a future date.")
-        if self.bound == "past" and parsed > today:
+        if self.bound == "past" and parsed > latest_today():
             raise ValidationError("Must be today or a past date.")
         return parsed.isoformat()
 
@@ -468,6 +479,6 @@ class YearMonthField(fields.String):
             raise ValidationError(f"Invalid month: {e}.")
         if self.bound == "future" and parsed < date.today().replace(day=1):
             raise ValidationError("Must be the current month or later.")
-        if self.bound == "past" and parsed > date.today().replace(day=1):
+        if self.bound == "past" and parsed > latest_today().replace(day=1):
             raise ValidationError("Must be the current month or earlier.")
         return value

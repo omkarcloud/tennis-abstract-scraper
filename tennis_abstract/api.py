@@ -14,11 +14,19 @@ answer from it (cache.cached_call, tofler-style):
   * tennis_abstract.profile       the parsed player page; /players/match-stats
                                   reads the stat-table reference from it when
                                   the search cannot place the player.
-  * rankings, Elo, the report list, the charted match list: whole lists,
-    paged here (schemas.PAGE_SIZE rows a page).
+  * rankings, the report list, the charted match list: whole lists, paged
+    here (schemas.PAGE_SIZE rows a page). The Elo ratings are paged by the
+    site itself since 2026-12-23 (100 players a page, the same size): one
+    upstream page per API page, each cached on its own.
+
+A page the site answered with 200 that the parsers cannot read is a layout
+they do not know (the site's own not-found answers are HTTP 404, fetch.py):
+_unreadable() answers it as an upstream failure (502), never as an empty
+list or a 404.
 
 Which pages cost a turn of the rate-limited /cgi-bin/ lane (fetch.py): the
-player page, a man's classic page, a stat table, a season, a tournament.
+player page, a man's classic page, a stat table, a season, a tournament, a
+page of the Elo ratings.
 A woman's matches come from her static match file, found through the
 search (neither is rate-limited); the classic page is the fallback when the
 search cannot place the name.
@@ -33,7 +41,7 @@ from cache import cached_call
 from scraper_utils import memo
 from tennis_abstract import cache_config as ttl
 from tennis_abstract import fetch, parsers, refs
-from tennis_abstract.fetch import TennisAbstractNotFound
+from tennis_abstract.fetch import TennisAbstractNotFound, TennisAbstractUpstreamError
 from tennis_abstract.schemas import PAGE_SIZE
 
 # ---- in-process memo for the lists every page of an endpoint is cut from ----------
@@ -52,6 +60,13 @@ def _shared(name, params, build, cache_ttl):
     """A whole list shared by every page of an endpoint: this process's
     memo, then the service's response cache, then build()."""
     return memo.shared_raw(_memoized, "tennis_abstract.raw.", MEMO_TTL, name, params, build, cache_ttl)
+
+
+def _unreadable(what):
+    """The error for a page the site answered with 200 that holds nothing the
+    parsers read: a layout they do not know (or another page in its place).
+    Retryable, logged as an upstream failure; never "no data" or "not found"."""
+    return TennisAbstractUpstreamError(f"{what} came back in a layout this API does not read")
 
 
 def _page_of(rows, page):
@@ -108,6 +123,15 @@ def _identity(player):
     return cached_call("tennis_abstract.identity", {"player": player}, _identify, ttl.SEARCH_CACHE)
 
 
+def _is_player(page_name_param, player):
+    """False when the caller's reference names a player and the page is
+    someone else's. The site finds a /cgi-bin/ player page by its number
+    alone since 2026-12-23 (the name is not read), and a woman's number can be
+    a man's too: player.cgi?p=214544/ArynaSabalenka is Tugra Duran's page."""
+    wanted = refs.player_name_param(player)
+    return not (wanted and page_name_param) or _folded(wanted) == _folded(page_name_param)
+
+
 def _player_id(player, name_param, identity=None):
     """The id to hand back for a player: number and name when the number is
     known (from the caller's reference or the search), else the name."""
@@ -121,22 +145,35 @@ def _player_id(player, name_param, identity=None):
 
 # ---- players/profile ---------------------------------------------------------------------
 
+def _player_page(player, women):
+    html = fetch.fetch_player(player, women=women)
+    record = parsers.parse_player_page(html)
+    if record is None:
+        raise _unreadable(f"the page of player {player}")
+    record["stat_table_ref"] = parsers.stat_table_ref(html)
+    return record
+
+
+def _page_name_param(record):
+    return refs.player_name_param(refs.player_ref_of_link(record.get("link")) or record.get("id") or "")
+
+
 def _profile_record(player):
     number = refs.player_number(player)
+    record = None
     try:
-        html = fetch.fetch_player(player)
+        record = _player_page(player, women=False)
     except TennisAbstractNotFound:
         if not number:
             raise
-        # The men's page finds no one by a woman's number: her page is the women's one.
-        html = fetch.fetch_player(player, women=True)
-    record = parsers.parse_player_page(html)
-    if record is None:
-        raise TennisAbstractNotFound(f"player {player} not found")
-    number = refs.player_number(player)
+    if number and (record is None or not _is_player(_page_name_param(record), player)):
+        # The men's page finds no one by a woman's number, or the man who has the same
+        # number: her page is the women's one.
+        record = _player_page(player, women=True)
+        if not _is_player(_page_name_param(record), player):
+            raise TennisAbstractNotFound(f"player {player} not found")
     if number and record["id"] and "/" not in record["id"]:
         record["id"] = f"{number}/{record['id']}"
-    record["stat_table_ref"] = parsers.stat_table_ref(html)
     return record
 
 
@@ -163,7 +200,7 @@ def _match_file_record(name_param):
     player = parsers.parse_player_vars(text)
     rows = parsers.js_array(text, "matchmx")
     if player is None or rows is None:
-        return None
+        raise _unreadable(f"the match file of {name_param}")
     if player.get("has_career_file"):
         older = fetch.fetch_match_file(name_param, career=True)
         rows = rows + (parsers.js_array(older or "", "morematchmx") or [])
@@ -180,15 +217,24 @@ def _matches_record(player):
         record = _match_file_record(identity["name_param"])
     if record is None:
         html = fetch.fetch_player_classic(player)
+        name_param = refs.player_name_param(player)
+        if refs.player_number(player) and name_param and not _is_player(
+                parsers.js_scalars(html).get("nameparam"), player):
+            # another player's page, found by the number alone: ask by the name
+            html = fetch.fetch_player_classic(name_param)
         rows = parsers.js_array(html, "matchmx")
         if rows is not None:
             older = parsers.js_array(html, "morematchmx") or []
             record = {"player": parsers.parse_player_vars(html), "rows": rows + older}
+            if record["player"] is None:
+                raise _unreadable(f"the classic page of player {player}")
         else:
             # A woman's classic page: it names her match file.
             name_param = parsers.js_scalars(html).get("nameparam")
-            record = _match_file_record(name_param) if name_param else None
-    if record is None or record["player"] is None:
+            if not name_param:
+                raise _unreadable(f"the classic page of player {player}")
+            record = _match_file_record(name_param)
+    if record is None:
         raise TennisAbstractNotFound(f"player {player} not found")
     profile = record["player"]
     name_param = profile.pop("name_param", None) or refs.player_name_param(player)
@@ -260,13 +306,18 @@ def _stat_table(player, table):
         profile = _profile(player)
         if profile.get("stat_table_ref"):
             candidates.append((profile["stat_table_ref"], profile["tour"]))
+    unreadable = False
     for reference, tour in candidates:
         try:
-            parsed = parsers.parse_player_more(fetch.fetch_player_more(reference, table, tour))
+            html = fetch.fetch_player_more(reference, table, tour)
         except TennisAbstractNotFound:
-            parsed = None
-        if parsed is None:
             continue
+        parsed = parsers.parse_player_more(html)
+        if parsed is None:
+            unreadable = True
+            continue
+        if parsed["table"] is None or not _is_player(parsed["player"]["name_param"], reference):
+            continue                  # "No matches found." here, or the other tour's player with the same number
         profile = parsed["player"] or {}
         name_param = profile.get("name_param") or refs.player_name_param(reference)
         return {
@@ -279,6 +330,8 @@ def _stat_table(player, table):
             },
             "table": parsed["table"],
         }
+    if unreadable:
+        raise _unreadable(f"the {table} table of player {player}")
     raise TennisAbstractNotFound(f"the {table} table of player {player} not found")
 
 
@@ -298,13 +351,14 @@ def _charting(player):
     if not name_param:
         raise TennisAbstractNotFound(f"player {player} not found")
     try:
-        parsed = parsers.parse_charting_player(fetch.fetch_charting_player(name_param))
+        html = fetch.fetch_charting_player(name_param)
     except TennisAbstractNotFound:
-        parsed = None
-    if parsed is None:
         raise TennisAbstractNotFound(
             f"charting page of player {player} not found (the site makes one for a player with two or "
             "more charted matches)")
+    parsed = parsers.parse_charting_player(html)
+    if parsed is None:
+        raise _unreadable(f"the charting page of player {player}")
     return {"id": _player_id(player, name_param, _identity(player)), **parsed,
             "charting_link": refs.charting_player_link(name_param)}
 
@@ -317,44 +371,62 @@ def player_charting(**data):
 
 # ---- rankings ----------------------------------------------------------------------------
 
-_RANKING_REPORTS = {
-    ("official", "atp"): "atpRankings", ("official", "wta"): "wtaRankings",
-    ("elo", "atp"): "atp_elo_ratings", ("elo", "wta"): "wta_elo_ratings",
-}
+_RANKING_REPORTS = {"atp": "atpRankings", "wta": "wtaRankings"}
 
 
-def _ranking(kind, tour):
-    slug = _RANKING_REPORTS[(kind, tour)]
+def _official(tour):
+    slug = _RANKING_REPORTS[tour]
 
     def build():
-        parse = parsers.parse_rankings if kind == "official" else parsers.parse_elo
-        rows, updated = parse(fetch.fetch_report(slug))
+        rows, updated = parsers.parse_rankings(fetch.fetch_report(slug))
+        if not rows:
+            raise _unreadable(f"the {tour.upper()} rankings report")
         return {"last_update": updated, "rows": rows}
-    return _shared(f"ranking.{kind}", {"tour": tour}, build, ttl.RANKINGS_CACHE), slug
-
-
-def _rankings(kind, tour, page):
-    record, slug = _ranking(kind, tour)
-    rows, pagination = _page_of(record["rows"], page)
-    return {"tour": tour, "last_update": record["last_update"], "link": refs.report_link(slug),
-            "rankings": rows, "pagination": pagination}
+    return _shared("ranking.official", {"tour": tour}, build, ttl.RANKINGS_CACHE), slug
 
 
 def rankings_official(tour="atp", page=1):
     """The official ATP / WTA ranking list as the site keeps it (every
     ranked player with country and birth date)."""
-    return _rankings("official", tour, page)
+    record, slug = _official(tour)
+    rows, pagination = _page_of(record["rows"], page)
+    return {"tour": tour, "last_update": record["last_update"], "link": refs.report_link(slug),
+            "rankings": rows, "pagination": pagination}
+
+
+def _elo_page(tour, page):
+    """One page of the site's Elo ratings -> {"last_update", "rows", "total"}.
+    The site's pages hold PAGE_SIZE players, like this API's; a page past the
+    end is answered with the site's last one, so its rows are dropped here."""
+    html = fetch.fetch_elo(tour, page)
+    rows, updated = parsers.parse_elo(html)
+    span = parsers.page_span(html)
+    if not rows or span is None:
+        raise _unreadable(f"{tour.upper()} Elo ratings page {page}")
+    first, last, total = span
+    if last != total and last - first + 1 != PAGE_SIZE:
+        raise _unreadable(f"{tour.upper()} Elo ratings page {page} ({last - first + 1} players a page)")
+    if first != (page - 1) * PAGE_SIZE + 1:
+        rows = []
+    return {"last_update": updated, "rows": rows, "total": total}
 
 
 def rankings_elo(tour="atp", page=1):
     """The site's Elo ratings: overall, per surface, peak, and the official rank."""
-    return _rankings("elo", tour, page)
+    record = cached_call("tennis_abstract.elo_page", {"tour": tour, "page": page}, _elo_page, ttl.RANKINGS_CACHE)
+    total = record["total"]
+    return {"tour": tour, "last_update": record["last_update"], "link": refs.elo_link(tour),
+            "rankings": record["rows"],
+            "pagination": {"page": page, "items_per_page": PAGE_SIZE,
+                           "total_pages": (total + PAGE_SIZE - 1) // PAGE_SIZE, "total_count": total}}
 
 
 # ---- reports -----------------------------------------------------------------------------
 
 def _report_list():
     reports = parsers.parse_report_links(fetch.fetch_home(), fetch.fetch_navbar())
+    if not reports:
+        raise _unreadable("the home page and the site menu")
     return {"count": len(reports), "reports": reports}
 
 
@@ -366,6 +438,8 @@ def _report(report):
     parsed = parsers.parse_report(fetch.fetch_report(report), report)
     if parsed is None:
         raise TennisAbstractNotFound(f"report {report} not found")
+    if not parsed["tables"]:            # every report is tables (47 of 47 on 2026-12-05, 13 sampled 2026-12-25)
+        raise _unreadable(f"report {report}")
     return parsed
 
 
@@ -381,7 +455,7 @@ def _season(tour, year):
     season = year or date.today().year
     tournaments = parsers.parse_season(fetch.fetch_season(tour, season), tour)
     if tournaments is None:
-        raise TennisAbstractNotFound(f"{tour.upper()} season {season} not found")
+        raise _unreadable(f"the {tour.upper()} season {season}")
     return {"tour": tour, "year": season, "link": refs.season_link(tour, season),
             "count": len(tournaments), "tournaments": tournaments}
 
@@ -393,17 +467,22 @@ def tournaments_list(**data):
 
 def _tournament(tournament, tour):
     reference, tours = refs.split_tournament(tournament, tour)
+    unreadable = False
     for candidate in tours:
         try:
-            parsed = parsers.parse_tournament(fetch.fetch_tournament(reference, candidate), candidate)
+            html = fetch.fetch_tournament(reference, candidate)
         except TennisAbstractNotFound:
             continue
+        parsed = parsers.parse_tournament(html, candidate)
+        unreadable = unreadable or parsed is None
         if parsed is not None:
             if not parsed["link"]:
                 parsed["link"] = refs.tournament_link(reference, candidate)
             if not parsed["id"]:
                 parsed["id"] = reference.split("/", 1)[0]
             return parsed
+    if unreadable:
+        raise _unreadable(f"tournament {reference.split('/x')[0]}")
     raise TennisAbstractNotFound(f"tournament {reference.split('/x')[0]} not found")
 
 
@@ -416,7 +495,7 @@ def tournament_results(**data):
 def _current():
     tournaments = parsers.parse_current(fetch.fetch_home())
     if tournaments is None:
-        raise fetch.TennisAbstractUpstreamError("the home page came back without its current-events table")
+        raise _unreadable("the home page's tournament lists")
     return {"count": len(tournaments), "tournaments": tournaments}
 
 
@@ -426,12 +505,10 @@ def tournaments_current():
 
 
 def _forecast(tournament):
-    try:
-        parsed = parsers.parse_forecast(fetch.fetch_forecast(tournament), tournament)
-    except TennisAbstractNotFound:
-        parsed = None
+    html = fetch.fetch_forecast(tournament)          # HTTP 404: TennisAbstractNotFound
+    parsed = parsers.parse_forecast(html, tournament)
     if parsed is None:
-        raise TennisAbstractNotFound(f"tournament forecast {tournament} not found")
+        raise _unreadable(f"tournament forecast {tournament}")
     return parsed
 
 
@@ -443,9 +520,15 @@ def tournament_forecast(**data):
 
 # ---- charted matches ---------------------------------------------------------------------
 
+def _charted_index_rows():
+    rows = parsers.parse_charting_index(fetch.fetch_charting_index())
+    if not rows:
+        raise _unreadable("the charted match list")
+    return rows
+
+
 def _charted_index():
-    return _memoized(("charted_index",), lambda: parsers.parse_charting_index(fetch.fetch_charting_index()),
-                     ttl.CHARTED_LIST_CACHE.total_seconds())
+    return _memoized(("charted_index",), _charted_index_rows, ttl.CHARTED_LIST_CACHE.total_seconds())
 
 
 def charted_matches_list(player=None, tour=None, year=None, page=1):
@@ -468,7 +551,7 @@ def charted_matches_list(player=None, tour=None, year=None, page=1):
 def _charted_match(match):
     parsed = parsers.parse_charted_match(fetch.fetch_charted_match(match), match)
     if parsed is None:
-        raise TennisAbstractNotFound(f"charted match {match} not found")
+        raise _unreadable(f"charted match {match}")
     return parsed
 
 
